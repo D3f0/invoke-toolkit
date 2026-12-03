@@ -10,13 +10,16 @@ import os
 import subprocess
 import types
 import warnings
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
+from dataclasses import dataclass
 from enum import Enum
 from functools import wraps
 from typing import (
     Annotated,
     Any,
+    Generic,
     Literal,
+    ParamSpec,
     TypeVar,
     Union,
     cast,
@@ -42,7 +45,8 @@ from invoke_toolkit.tasks.types import _FileCompletionMarker
 # Type alias for cache parameter
 CacheParam = bool | dict | CacheConfig | None
 
-F = TypeVar("F", bound=Callable[..., Any])
+P = ParamSpec("P")
+R = TypeVar("R")
 
 
 def _annotation_parts(annotation: Any) -> tuple[Any, tuple[Any, ...]]:
@@ -425,10 +429,40 @@ def _handle_validation_error(
         raise ValueError(error_msg)
 
 
-class ToolkitTask(Task):
+class _ConditionOperand:
+    """Composition operators shared by tasks, parameterized calls, and nodes."""
+
+    __slots__ = ()
+
+    def __and__(self, other: "Task | Call | _Condition") -> "_Condition":
+        return _Condition(cast("Task | Call | _Condition", self), other, "and")
+
+    def __or__(self, other: "Task | Call | _Condition") -> "_Condition":
+        return _Condition(cast("Task | Call | _Condition", self), other, "or")
+
+    def __rand__(self, other: "Task | Call | _Condition") -> "_Condition":
+        return _Condition(other, cast("Task | Call | _Condition", self), "and")
+
+    def __ror__(self, other: "Task | Call | _Condition") -> "_Condition":
+        return _Condition(other, cast("Task | Call | _Condition", self), "or")
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class _Condition(_ConditionOperand):
+    """A short-circuit expression whose operands can also be expressions."""
+
+    left: "Task | Call | _Condition"
+    right: "Task | Call | _Condition"
+    operator: Literal["and", "or"]
+
+
+class ToolkitTask(Task, _ConditionOperand, Generic[P, R]):
     """Task subclass that understands :func:`Field` signature defaults."""
 
     _field_definitions: dict[str, tuple[_Field, Any]]
+
+    def __call__(self, *args: P.args, **kwargs: P.kwargs) -> R:
+        return super().__call__(*args, **kwargs)
 
     def fill_implicit_positionals(
         self, positional: Iterable[str] | None
@@ -578,7 +612,7 @@ def _materialize_field_arguments(
 
 @overload
 def task(
-    func: F,
+    func: Callable[P, R],
     *,
     name: str | None = None,
     default: bool | None = False,
@@ -590,12 +624,12 @@ def task(
     bool_flags: tuple[str, ...] = (),
     autoprint: bool = False,
     help: dict[str, str] | None = None,
-    pre: list[Callable[..., Any] | Call] | None = None,
-    post: list[Callable[..., Any] | Call] | None = None,
+    pre: list[Callable[..., Any] | Call | _Condition] | None = None,
+    post: list[Callable[..., Any] | Call | _Condition] | None = None,
     klass: type["ToolkitTask"] | None = ToolkitTask,
     proctitle: str | None = None,
     cache: CacheParam = None,
-) -> F: ...
+) -> ToolkitTask[P, R]: ...
 
 
 @overload
@@ -612,16 +646,16 @@ def task(
     bool_flags: tuple[str, ...] = (),
     autoprint: bool = False,
     help: dict[str, str] | None = None,
-    pre: list[Callable[..., Any] | Call] | None = None,
-    post: list[Callable[..., Any] | Call] | None = None,
+    pre: list[Callable[..., Any] | Call | _Condition] | None = None,
+    post: list[Callable[..., Any] | Call | _Condition] | None = None,
     klass: type["ToolkitTask"] | None = ToolkitTask,
     proctitle: str | None = None,
     cache: CacheParam = None,
-) -> Callable[[F], F]: ...
+) -> Callable[[Callable[P, R]], ToolkitTask[P, R]]: ...
 
 
 def task(  # pylint: disable=too-many-arguments,too-many-branches
-    func: F | None = None,
+    func: Callable[P, R] | None = None,
     *,
     name: str | None = None,
     default: bool | None = False,
@@ -633,8 +667,8 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
     bool_flags: tuple[str, ...] = (),
     autoprint: bool = False,
     help: dict[str, str] | None = None,  # pylint: disable=redefined-builtin
-    pre: list[Callable[..., Any] | Call] | None = None,
-    post: list[Callable[..., Any] | Call] | None = None,
+    pre: list[Callable[..., Any] | Call | _Condition] | None = None,
+    post: list[Callable[..., Any] | Call | _Condition] | None = None,
     klass: type["ToolkitTask"] | None = ToolkitTask,
     proctitle: str | None = None,
     cache: CacheParam = None,
@@ -717,7 +751,7 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
             return search(query, verbose=verbose)
     """
 
-    def decorator(f: F) -> F:
+    def decorator(f: Callable[P, R]) -> ToolkitTask[P, R]:
         from pathlib import Path as PathlibPath
 
         # Extract enum, literal, and path params early for wrapper
@@ -828,7 +862,7 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
                 args, kwargs = prepare_call(args, kwargs)
                 previous = set_title()
                 try:
-                    return await f(*args, **kwargs)
+                    return await cast(Awaitable[Any], f(*args, **kwargs))
                 finally:
                     restore_title(previous)
 
@@ -1035,7 +1069,7 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
         # Store file completion markers for use in completion system
         task_decorated._file_completion_markers = file_completion_markers  # pylint: disable=protected-access  # type: ignore[attr-defined]
 
-        return cast(F, task_decorated)
+        return cast(ToolkitTask[P, R], task_decorated)
 
     # Support both @task and @task(...) syntax
     if func is not None:
@@ -1043,7 +1077,7 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
     return decorator
 
 
-class ToolkitCall(Call):
+class ToolkitCall(Call, _ConditionOperand):
     def make_context(
         self, config: Any, core_parse_result: Any = None
     ) -> ToolkitContext:
@@ -1052,7 +1086,7 @@ class ToolkitCall(Call):
         return ToolkitContext(config=config, remainder=remainder)
 
 
-def call(task_: "Task", *args: Any, **kwargs: Any) -> "Call":
+def call(task_: "Task", *args: Any, **kwargs: Any) -> ToolkitCall:
     """
     Describes execution of a `.Task`, typically with pre-supplied arguments.
 
