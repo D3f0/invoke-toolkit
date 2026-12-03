@@ -7,7 +7,9 @@ from collections import deque
 from collections.abc import Generator
 from contextlib import contextmanager
 
+from rich import get_console as get_rich_console
 from rich.console import Console, Group, RenderableType
+from rich.file_proxy import FileProxy
 from rich.live import Live
 from rich.panel import Panel
 from rich.spinner import Spinner
@@ -72,6 +74,7 @@ class VerboseStatus:  # pylint: disable=too-many-instance-attributes
         speed: float = 1.0,
         refresh_per_second: float = 12.5,
         max_lines: int = MAX_OUTPUT_LINES,
+        redirect_io: bool = True,
     ):
         self.status = status
         self.spinner_style = spinner_style
@@ -84,6 +87,8 @@ class VerboseStatus:  # pylint: disable=too-many-instance-attributes
             console=self._console,
             refresh_per_second=refresh_per_second,
             transient=True,
+            redirect_stdout=redirect_io,
+            redirect_stderr=redirect_io,
         )
 
     def _build_renderable(self) -> RenderableType:
@@ -129,6 +134,10 @@ class VerboseStatus:  # pylint: disable=too-many-instance-attributes
             )
         self._live.update(self._build_renderable())
 
+    def refresh(self) -> None:
+        """Render the current status immediately."""
+        self._live.refresh()
+
     def start(self) -> None:
         """Start the live display."""
         self._live.start()
@@ -165,6 +174,66 @@ class StatusHelper:
         self._current_status = None
         self._disabled = disabled
         self._show_command_output = show_command_output
+        self._condition_active = False
+        self._condition_scope = False
+
+    def _live_display_active(self) -> bool:
+        # Rich 13 used a single Live; newer versions maintain a per-console stack.
+        consoles = (
+            self.console,
+            get_console("out"),
+            get_console("log"),
+            get_rich_console(),
+        )
+        return any(
+            getattr(console, "_live_stack", None)
+            or getattr(console, "_live", None)
+            or isinstance(console.file, FileProxy)
+            for console in consoles
+        )
+
+    def _interactive_streams(self) -> bool:
+        return all(
+            console.is_terminal
+            and console.is_interactive
+            and not console.is_dumb_terminal
+            for console in (self.console, get_console("out"))
+        )
+
+    @contextmanager
+    def condition_progress(self, message: str) -> Generator[None, None, None]:
+        """Show a transient stderr spinner only when both streams are interactive."""
+        if self._condition_scope:
+            yield
+            return
+        self._condition_scope = True
+        try:
+            if (
+                self._disabled
+                or self.console.no_color
+                or not self._interactive_streams()
+                or self._current_status is not None
+                or self._live_display_active()
+            ):
+                yield
+                return
+            spinner = VerboseStatus(message, console=self.console, redirect_io=False)
+            self._condition_active = True
+            try:
+                with spinner as self._current_status:
+                    spinner.refresh()
+                    yield
+            finally:
+                self._current_status = None
+                self._condition_active = False
+        finally:
+            self._condition_scope = False
+
+    def update_condition_progress(self, message: str) -> None:
+        """Update only a condition-owned display, not an enclosing task's status."""
+        if self._condition_active and isinstance(self._current_status, VerboseStatus):
+            self._current_status.update(message)
+            self._current_status.refresh()
 
     @contextmanager
     def status(
@@ -175,11 +244,11 @@ class StatusHelper:
         spinner_style: StyleType = "status.spinner",
         speed: float = 1.0,
         refresh_per_second: float = 12.5,
-    ) -> Generator[Status | VerboseStatus, None, None]:
+    ) -> Generator[Status | VerboseStatus | NoOpStatus, None, None]:
         """Context manager for status management"""
         if self._disabled:
             with NoOpStatus(status=status, console=self.console) as noop:
-                yield noop  # type: ignore[misc]
+                yield noop
             return
 
         if self._current_status is not None:
@@ -187,29 +256,38 @@ class StatusHelper:
             self._current_status.update(
                 status, spinner=spinner, spinner_style=spinner_style, speed=speed
             )
+            if self._condition_active and isinstance(
+                self._current_status, VerboseStatus
+            ):
+                self._current_status.refresh()
             yield self._current_status
-        elif self._show_command_output:
-            verbose = VerboseStatus(
-                status=status,
-                console=self.console,
-                spinner=spinner,
-                spinner_style=spinner_style,
-                speed=speed,
-                refresh_per_second=refresh_per_second,
-            )
-            with verbose as self._current_status:  # type: ignore[assignment]
-                yield self._current_status
-            self._current_status = None
+        elif self._condition_scope and self._live_display_active():
+            # Preserve the enclosing display; don't render a second spinner.
+            yield NoOpStatus(console=self.console)
         else:
-            with self.console.status(
-                status=status,
-                spinner=spinner,
-                spinner_style=spinner_style,
-                speed=speed,
-                refresh_per_second=refresh_per_second,
-            ) as self._current_status:
-                yield self._current_status
-            self._current_status = None
+            display = (
+                VerboseStatus(
+                    status,
+                    console=self.console,
+                    spinner=spinner,
+                    spinner_style=spinner_style,
+                    speed=speed,
+                    refresh_per_second=refresh_per_second,
+                )
+                if self._show_command_output
+                else self.console.status(
+                    status,
+                    spinner=spinner,
+                    spinner_style=spinner_style,
+                    speed=speed,
+                    refresh_per_second=refresh_per_second,
+                )
+            )
+            try:
+                with display as self._current_status:
+                    yield self._current_status
+            finally:
+                self._current_status = None
 
     def capture_line(self, line: str) -> None:
         """Feed a line of output to the current verbose status display."""
@@ -219,7 +297,9 @@ class StatusHelper:
     @property
     def is_verbose(self) -> bool:
         """Whether the current status is a VerboseStatus."""
-        return isinstance(self._current_status, VerboseStatus)
+        return not self._condition_active and isinstance(
+            self._current_status, VerboseStatus
+        )
 
     def status_update(
         self,

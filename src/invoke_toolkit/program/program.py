@@ -58,17 +58,25 @@ from invoke_toolkit.executor import ToolkitExecutor
 from invoke_toolkit.loader.entrypoint import EntryPointLoader
 from invoke_toolkit.parser import ToolkitArgument
 from invoke_toolkit.program.task_changes import Change, filter_changed, task_changes
+from invoke_toolkit.tasks.tasks import _Condition
 
 EMPTY_COLLECTION_NAME = "_empty"
 
 
-def _task_bodies(items: Sequence[Any]) -> Iterator[Any]:
-    """Yield task bodies, recursively flattening grouped pre/post entries."""
+def _task_bodies(items: Sequence[Any], seen: set[int]) -> Iterator[Any]:
+    """Walk task dependencies and possible conditional branches without executing them."""
     for item in items:
         if isinstance(item, (list, tuple)):
-            yield from _task_bodies(item)
-        elif hasattr(item, "body"):
+            yield from _task_bodies(item, seen)
+        elif isinstance(item, _Condition):
+            yield from _task_bodies((item.left, item.right), seen)
+        else:
+            if id(item) in seen:
+                continue
+            seen.add(id(item))
             yield item.body
+            yield from _task_bodies(item.pre, seen)
+            yield from _task_bodies(item.post, seen)
 
 
 class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
@@ -179,14 +187,14 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
 
     def _contains_async_task(self) -> bool:
         """Return whether the requested task graph contains coroutine work."""
-        for parser_context in self.tasks:
-            task = self.collection[parser_context.name]
-            calls = [task, *task.pre, *task.post]
-            if any(inspect.iscoroutinefunction(body) for body in _task_bodies(calls)):
-                return True
-        default = self.collection.default
-        return bool(
-            default and inspect.iscoroutinefunction(self.collection[default].body)
+        requested = [context.name for context in self.tasks]
+        if not requested and self.collection.default is not None:
+            requested.append(self.collection.default)
+        seen: set[int] = set()
+        return any(
+            inspect.iscoroutinefunction(body)
+            for name in requested
+            for body in _task_bodies((self.collection[name],), seen)
         )
 
     async def _execute_async(self) -> None:

@@ -57,6 +57,35 @@ Parameterized pre/post tasks and Invoke deduplication still apply. A synchronous
 
 Do not put blocking network/file/subprocess work directly into coroutine bodies if it needs to overlap. Prefer an async API or deliberately move suitable blocking work to a worker thread. Field factories/resolvers are synchronous callbacks and are not automatically made concurrent by an async task.
 
+## Conditional pre/post hooks
+
+Compose Toolkit tasks with `|` (OR) and `&` (AND) inside `pre` or `post`:
+
+```python
+@task(pre=[(check_local | call(check_remote, host="backup")) & check_ready])
+def deploy(ctx: Context) -> None:
+    ctx.run("./deploy.sh")
+```
+
+Use parentheses when mixing operators (`&` binds more tightly than `|`). The
+executor evaluates checks left to right, awaiting each async check before
+choosing whether to continue. A check rejects the condition only when it
+returns `False`; other returns, including `None`, count as success. Exceptions
+and cancellation propagate without trying a fallback. A false `pre` condition
+prevents the main task from running; a false `post` condition fails the
+invocation after the main task has run. Both give the CLI exit code 1.
+
+Each evaluated operand receives its own config snapshot, including nested
+values. Use copyable config values in conditional checks. Changes to a check's
+context/config do not reach siblings, fallbacks, or the main task. This does
+not roll back filesystem changes, environment changes, or other external side
+effects. Conditional checks run independently of the deduplication used by
+ordinary hooks; skipped branches do not execute or resolve fields.
+
+On an interactive Rich terminal, a transient stderr status names the check
+being evaluated. Automatic progress is silent when output is redirected,
+status is disabled, or another Rich display is already active.
+
 ## Native subprocess limits
 
 `run_async(command, **kwargs)` merges `config.run` options with supported keyword overrides and returns an upstream Invoke `Result`. It uses a shell, disabled stdin and `communicate()`:
