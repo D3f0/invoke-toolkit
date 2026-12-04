@@ -114,6 +114,45 @@ Listing, help and completion import Python task modules and plugin modules. **To
 
 Do not advertise a task file as safe to inspect merely because only `--list` or `--help` will be requested. Review and environment controls belong to the caller's workflow.
 
+## Trace task exceptions with Hunter
+
+Reproduce with the smallest safe input in a scratch directory. Use a task's dry-run option only if you've confirmed that it prevents writes, including in hooks. Tracing does not make execution safe.
+
+Save this standalone `tasks.py` in an empty directory. The task makes no writes and handles invalid input itself:
+
+```python
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["invoke-toolkit"]
+# ///
+from invoke_toolkit import Context, script, task
+
+
+@task
+def parse_count(ctx: Context, value: str = "not-a-number") -> None:
+    """Check whether a value is an integer."""
+    try:
+        int(value)
+    except ValueError:
+        print("invalid-count")
+
+
+if __name__ == "__main__":
+    script()
+```
+
+Run from that directory. `--with hunter` adds [Hunter](https://python-hunter.readthedocs.io/en/latest/introduction.html) for this invocation without changing the script's dependencies:
+
+```sh
+PYTHONHUNTER='kind="exception", filename_regex=r"(?:.*/)?tasks[.]py$", clear_env_var=True,
+action=lambda e: print(f"{e.function}:{e.lineno} {e.arg[0].__name__}", file=__import__("sys").stderr)' \
+  uv run --with hunter tasks.py parse-count
+```
+
+The filter selects exception events in `tasks.py`; add `function="parse_count"` or `module="__main__"` to narrow it further. Use a stricter filename match if multiple files share that basename. The custom action writes only function, line number and exception class to stderr. It does not print the exception instance. Here the trace shows a `ValueError`, but the task catches it and exits successfully: a trace event is not proof that an exception escaped. Check the task's exit status separately.
+
+Don't dump locals, environment variables, object `repr`s, raw exception messages or full subprocess output. Default Hunter printers can print values even with a narrow filter. Review the task's own output separately; a custom action does not redact stdout, stderr or tracebacks from the task. If more diagnostics are needed, report predefined error-category labels and exit codes rather than raw output.
+
 ## Use changed listing as a review aid
 
 For a Git-managed task file:
