@@ -800,7 +800,12 @@ def test_legacy_global_provider_warning_is_once(monkeypatch):
             {"token": "op://token"},
             {"token": str},
         )
-    assert len(warnings_seen) == 1
+    # pytest.warns records every warning in the block, including incidental
+    # ones (e.g. ResourceWarning from garbage-collected sqlite connections).
+    global_provider_warnings = [
+        w for w in warnings_seen if "Using globally installed" in str(w.message)
+    ]
+    assert len(global_provider_warnings) == 1
 
 
 def test_pipeline_cleanup_waits_for_pre_and_post_tasks(tmp_path):
