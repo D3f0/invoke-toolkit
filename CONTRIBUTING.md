@@ -6,7 +6,7 @@ This document provides guidelines and information about our development workflow
 
 The documentation is Markdown in `docs/`, built with Zensical. Keep examples
 runnable and link canonical guides rather than duplicating feature manuals.
-Runtime support remains Python 3.10+; documentation tooling needs Python 3.11+.
+Use Python 3.11 or newer for the library and documentation tooling.
 
 ```console
 uv sync --python 3.13 --group doc

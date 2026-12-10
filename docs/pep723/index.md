@@ -11,7 +11,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then save
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["invoke-toolkit"]
 # ///
 import json
@@ -167,7 +167,7 @@ If you invoke the same script by an absolute or relative path from another direc
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["invoke-toolkit"]
 # ///
 from invoke_toolkit import Context, script, task

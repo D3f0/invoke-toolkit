@@ -115,19 +115,14 @@ class EntryPointLoader(FilesystemLoader):
 
     def _load_entry_points(self):
         """
-        Load all entry points from the 'invoke.collections' group.
+        Load entry points registered in the collection group.
 
         Returns:
             Dictionary mapping entry point names to their loaded collections
         """
         entry_points = {}
 
-        # Python 3.10+
-        eps = get_entry_points()
-        # In Python 3.10+, entry_points() returns EntryPoints with select() method
-        group = eps.select(group=COLLECTION_ENTRY_POINT)
-
-        for ep in group:
+        for ep in get_entry_points(group=COLLECTION_ENTRY_POINT):
             try:
                 collection = ep.load()
                 entry_points[ep.name] = collection

@@ -334,9 +334,15 @@ def test_installed_package_discovery(
         assert result.ok, f"Failed to install package: {result.stderr}"
 
     # List tasks should now include the installed package collection
-    with ctx.cd(system_tmp_path):
-        result = cast(Result, ctx.run("uv run intk -l", warn=True, pty=False))
-        assert result.ok, f"Failed to list tasks: {result.stderr}"
+    try:
+        with ctx.cd(system_tmp_path):
+            result = cast(Result, ctx.run("uv run intk -l", warn=True, pty=False))
+    finally:
+        # Don't leave a dangling editable install (its source dir is a temp
+        # dir) in the shared environment: it makes later interpreters warn on
+        # startup about the missing path.
+        ctx.run(f"uv pip uninstall {package_name}", warn=True, hide=True)
+    assert result.ok, f"Failed to list tasks: {result.stderr}"
 
     # The installed collection should be discoverable
     pkg_slug = package_name.replace("-", "_")

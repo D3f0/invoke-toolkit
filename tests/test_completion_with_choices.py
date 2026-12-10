@@ -6,7 +6,7 @@ import os
 import tempfile
 import time
 from contextlib import redirect_stdout
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from invoke.exceptions import Exit
@@ -302,7 +302,7 @@ def test_completion_callback_with_filtering():
 def test_completion_callback_priority_over_enum():
     """Test that completion callback has higher priority than enum."""
 
-    class Environment(str, Enum):
+    class Environment(StrEnum):
         DEV = "dev"
         STAGING = "staging"
         PROD = "prod"

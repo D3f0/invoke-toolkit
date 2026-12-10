@@ -9,7 +9,7 @@ import subprocess
 import sys
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
@@ -33,7 +33,7 @@ class AmbiguousPluginError(ValueError):
     """More than one installed plugin matches a requested name."""
 
 
-class RequirementSource(str, Enum):
+class RequirementSource(StrEnum):
     """Source represented by one uv receipt requirement."""
 
     REGISTRY = "registry"

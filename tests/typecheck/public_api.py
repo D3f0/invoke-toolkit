@@ -3,7 +3,7 @@
 # ruff: noqa: F403, F405 -- wildcard imports use the package's declared exports.
 # pylint: disable=wildcard-import,unused-wildcard-import
 
-from typing_extensions import assert_type
+from typing import assert_type
 
 from invoke_toolkit import *
 

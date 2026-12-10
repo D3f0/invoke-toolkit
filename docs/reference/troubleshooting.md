@@ -78,7 +78,7 @@ Output redaction is not a general security boundary. It does not scrub command a
 uv run --locked --group doc zensical build --clean --strict
 ```
 
-Documentation tooling needs Python 3.11+; the library still supports Python 3.10+. Fix missing pages/anchors rather than weakening strict validation.
+Documentation tooling and the library both require Python 3.11 or newer. Fix missing pages/anchors rather than weakening strict validation.
 
 For initial Pages deployment, select **GitHub Actions** as the source under repository **Settings → Pages** and restrict the `github-pages` environment to `main`. The workflow builds PRs but deploys only successful `main` builds. A local build does not mean the public site is published. See [contributor workflow](https://github.com/D3f0/invoke-toolkit/blob/main/CONTRIBUTING.md#documentation).
 

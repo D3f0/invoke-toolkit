@@ -3,7 +3,7 @@ import logging
 import os
 import subprocess
 import sys
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from textwrap import dedent
 from typing import Any, Protocol, cast
@@ -18,7 +18,7 @@ from invoke_toolkit import Context
 from invoke_toolkit.output.console import manager
 
 
-class Color(str, Enum):
+class Color(StrEnum):
     """Color enumeration for testing."""
 
     RED = "red"
@@ -26,7 +26,7 @@ class Color(str, Enum):
     BLUE = "blue"
 
 
-class Size(str, Enum):
+class Size(StrEnum):
     """Size enumeration for testing."""
 
     SMALL = "small"

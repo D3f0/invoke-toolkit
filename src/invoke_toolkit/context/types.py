@@ -5,12 +5,11 @@ Type annotations for finding out what's there in ctx.attribute
 # pylint: disable=ungrouped-imports
 import sys
 from collections.abc import Awaitable
-from typing import Annotated, IO, Any
+from typing import Annotated, IO, Any, Protocol
 
 from invoke.runners import Result
 from invoke.watchers import StreamWatcher
 from rich.console import JustifyMethod, OverflowMethod, Style
-from typing_extensions import Protocol
 
 
 class AsyncContextRunProtocol(Protocol):

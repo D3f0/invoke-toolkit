@@ -5,12 +5,14 @@ This module extends invoke's completion system to support completing
 argument values for Enum and Literal parameters.
 """
 
+# Only completion callbacks need a worker thread.
+__lazy_modules__ = {"concurrent.futures"}
+
 import glob
 import os
 import re
 import shlex
 from concurrent.futures import ThreadPoolExecutor
-from concurrent.futures import TimeoutError as FuturesTimeoutError
 
 from invoke.completion.complete import (
     debug,
@@ -203,7 +205,7 @@ def get_choices_for_argument(
                         result = future.result(timeout=timeout)
                         if result:
                             return [str(choice) for choice in result]
-                    except FuturesTimeoutError:
+                    except TimeoutError:
                         debug(
                             f"Completion callback for {arg_name} timed out after {timeout}s. "
                             f"You can increase this with INVOKE_COMPLETION_CALLBACK_TIMEOUT environment variable."

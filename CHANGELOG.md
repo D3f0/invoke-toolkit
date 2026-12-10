@@ -33,10 +33,10 @@ on version bumps.
 
 ### Changed
 
+- Require Python 3.11 or newer; Python 3.10 is no longer supported.
 - Replace the obsolete documentation generator and watcher tasks with
   `docs-build` and `docs-preview`; refresh README highlights and contributor
-  instructions. Documentation tooling requires Python 3.11+, independently of
-  the library's unchanged Python 3.10+ support.
+  instructions.
 - Separate CI runner and test dependencies from developer and documentation
   tooling; GitHub Actions installs only Nox, and each Python session installs
   the dedicated test group using the committed lockfile.

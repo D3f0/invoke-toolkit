@@ -11,7 +11,7 @@ Invoke Toolkit keeps Invoke's task functions, contexts, namespaces and task chai
 
 ## Install and run your first task
 
-Requires **Python 3.10+**; the library depends on **Invoke 3.0.3+** and **Rich 13+** ([compatibility change #114](https://github.com/D3f0/invoke-toolkit/pull/114)). With [uv](https://docs.astral.sh/uv/), install into a project:
+Requires **Python 3.11+**; the library depends on **Invoke 3.0.3+** and **Rich 13+** ([compatibility change #114](https://github.com/D3f0/invoke-toolkit/pull/114)). With [uv](https://docs.astral.sh/uv/), install into a project:
 
 ```sh
 uv add invoke-toolkit
@@ -55,7 +55,7 @@ Save as `portable_tasks.py`:
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["invoke-toolkit"]
 # ///
 from invoke_toolkit import Context, script, task
@@ -126,7 +126,7 @@ These docs describe current `main`. A previously installed PyPI release may not 
 
 ## Development
 
-See [CONTRIBUTING.md](https://github.com/D3f0/invoke-toolkit/blob/main/CONTRIBUTING.md) for the uv environment, checks and Zensical documentation workflow. Runtime Python support remains 3.10+; the documentation toolchain requires Python 3.11+.
+See [CONTRIBUTING.md](https://github.com/D3f0/invoke-toolkit/blob/main/CONTRIBUTING.md) for the uv environment, checks and Zensical documentation workflow.
 
 ```sh
 uv sync --group dev

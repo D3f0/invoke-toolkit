@@ -54,7 +54,7 @@ Save this as `portable_tasks.py`:
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["invoke-toolkit"]
 # ///
 from invoke_toolkit import Context, script, task
@@ -111,4 +111,4 @@ JSON discovery is not universal JSON output. Task code owns execution output, an
 
 [CLI reference](reference/cli.md) · [Public API reference](reference/api.md) · [Troubleshooting](reference/troubleshooting.md) · [Complete merged-PR improvement map](reference/improvements.md)
 
-These guides describe current `main`; a previously installed release may lag recently merged changes. Runtime support is Python 3.10+, Invoke 3.0.3+ and Rich 13+ ([#114](https://github.com/D3f0/invoke-toolkit/pull/114)). See [installation](getting-started/installation.md) for release and source-checkout workflows.
+These guides describe current `main`; a previously installed release may lag recently merged changes. Runtime support is Python 3.11+, Invoke 3.0.3+ and Rich 13+. See [installation](getting-started/installation.md) for release and source-checkout workflows.
