@@ -133,9 +133,9 @@ def test_task_decorator_merges_annotated_help():
 
     # The task's help should contain the Annotated documentation
     assert hasattr(my_task, "help")
-    assert my_task.help is not None  # type: ignore[attr-defined]
-    assert my_task.help["name"] == "The target name"  # type: ignore[attr-defined]
-    assert my_task.help["count"] == "Number of iterations"  # type: ignore[attr-defined]
+    assert my_task.help is not None
+    assert my_task.help["name"] == "The target name"
+    assert my_task.help["count"] == "Number of iterations"
 
 
 def test_task_decorator_explicit_help_overrides():
@@ -149,9 +149,9 @@ def test_task_decorator_explicit_help_overrides():
     ) -> None: ...
 
     # The explicit help should override the Annotated help
-    assert my_task.help["name"] == "Override annotation doc"  # type: ignore[attr-defined]
+    assert my_task.help["name"] == "Override annotation doc"
     # But other Annotated help should still be present
-    assert my_task.help["count"] == "Number of iterations"  # type: ignore[attr-defined]
+    assert my_task.help["count"] == "Number of iterations"
 
 
 def test_task_decorator_mixed_help():
@@ -165,9 +165,9 @@ def test_task_decorator_mixed_help():
     ) -> None: ...
 
     # Both Annotated and explicit help should be present
-    assert my_task.help["name"] == "The target name"  # type: ignore[attr-defined]
+    assert my_task.help["name"] == "The target name"
     # Explicit help takes precedence
-    assert my_task.help["extra"] == "An extra parameter doc"  # type: ignore[attr-defined]
+    assert my_task.help["extra"] == "An extra parameter doc"
 
 
 def test_extract_annotated_help_non_string_annotation():
@@ -196,7 +196,7 @@ def test_task_decorator_no_help_needed():
     ) -> None: ...
 
     # Should have empty or no help dict
-    assert not my_task.help or my_task.help == {}  # type: ignore[attr-defined]
+    assert not my_task.help or my_task.help == {}
 
 
 def test_task_decorator_aliases_preserved():
@@ -209,6 +209,6 @@ def test_task_decorator_aliases_preserved():
     ) -> None: ...
 
     # Aliases should be preserved
-    assert my_task.aliases == ["mt"]  # type: ignore[attr-defined]
+    assert my_task.aliases == ["mt"]
     # Help should be merged correctly
-    assert my_task.help["name"] == "Custom help"  # type: ignore[attr-defined]
+    assert my_task.help["name"] == "Custom help"

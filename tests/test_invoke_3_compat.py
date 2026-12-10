@@ -39,7 +39,7 @@ def _dummy_task_func(ctx: Context) -> None:  # pragma: no cover
     """Minimal real task used as a ToolkitCall target in unit tests."""
 
 
-_DUMMY_TASK: Task = task(_dummy_task_func)  # type: ignore[assignment]
+_DUMMY_TASK: Task = task(_dummy_task_func)
 
 
 def _make_parse_result(remainder: str = "") -> ParseResult:
@@ -149,12 +149,12 @@ def test_task_receives_remainder_via_context():
 
     ns = ToolkitCollection()
 
-    @task  # type: ignore[arg-type]
+    @task
     def wrapper_task(ctx: Context):
         """Wrapper task that captures ctx.remainder."""
         captured.append(ctx.remainder)
 
-    ns.add_task(wrapper_task)  # type: ignore[arg-type]
+    ns.add_task(wrapper_task)
 
     pr = _make_parse_result("echo hello world")
     config = ToolkitConfig()
@@ -171,12 +171,12 @@ def test_task_remainder_empty_when_not_provided():
 
     ns = ToolkitCollection()
 
-    @task  # type: ignore[arg-type]
+    @task
     def simple_task(ctx: Context):
         """Simple task that captures ctx.remainder."""
         captured.append(ctx.remainder)
 
-    ns.add_task(simple_task)  # type: ignore[arg-type]
+    ns.add_task(simple_task)
 
     executor = ToolkitExecutor(collection=ns)
     executor.execute("simple-task")

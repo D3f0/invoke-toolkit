@@ -1,10 +1,15 @@
 """Consumer imports of the supported package-root API."""
 
-# ruff: noqa: F401 -- importing every public name is the typing contract.
+# ruff: noqa: F403, F405 -- wildcard imports use the package's declared exports.
+# pylint: disable=wildcard-import,unused-wildcard-import
 
 from typing_extensions import assert_type
 
-from invoke_toolkit import (
+from invoke_toolkit import *
+
+
+# Referencing every name makes removal from __all__ a typing error.
+_PUBLIC_EXPORTS = (
     AmbiguousEnvVar,
     Argument,
     AuthFailure,
@@ -52,7 +57,7 @@ from invoke_toolkit import (
     UnknownFileType,
     UnpicklableConfigMember,
     WatcherError,
-    __version__,
+    __version__,  # pylint: disable=undefined-variable
     cache_stats,
     cached,
     call,
@@ -74,4 +79,4 @@ def greet(ctx: Context, name: str = "world") -> str:
 assert_type(Config(), Config)
 assert_type(Context(config=Config()), Context)
 assert_type(Collection(), Collection)
-assert_type(__version__, str)
+assert_type(__version__, str)  # pylint: disable=undefined-variable

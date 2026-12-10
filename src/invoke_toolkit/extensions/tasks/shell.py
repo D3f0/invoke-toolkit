@@ -4,6 +4,9 @@ import os
 from enum import Enum
 from pathlib import Path
 from textwrap import dedent
+from typing import cast
+
+from invoke.runners import Result
 
 from invoke_toolkit import Context, task
 
@@ -121,8 +124,9 @@ def _install_bash_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"{binary_name}.bash"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script bash", hide=True, warn=True
+    result = cast(
+        Result,
+        ctx.run(f"{binary_name} --print-completion-script bash", hide=True, warn=True),
     )
     if result.failed:
         ctx.rich_exit("[red]Failed to get bash completion script[/]")
@@ -145,8 +149,9 @@ def _install_zsh_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"_{binary_name}"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script zsh", hide=True, warn=True
+    result = cast(
+        Result,
+        ctx.run(f"{binary_name} --print-completion-script zsh", hide=True, warn=True),
     )
     if result.failed:
         ctx.rich_exit("[red]Failed to get zsh completion script[/]")
@@ -168,8 +173,9 @@ def _install_fish_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"{binary_name}.fish"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script fish", hide=True, warn=True
+    result = cast(
+        Result,
+        ctx.run(f"{binary_name} --print-completion-script fish", hide=True, warn=True),
     )
     if result.failed:
         ctx.rich_exit("[red]Failed to get fish completion script[/]")

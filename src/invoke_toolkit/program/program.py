@@ -208,7 +208,7 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
         executor = klass(self.collection, self.config, self.core)
         if not hasattr(executor, "execute_async"):
             raise TypeError("Async tasks require an executor with execute_async()")
-        await executor.execute_async(*self.tasks)  # ty: ignore[call-non-callable]
+        await executor.execute_async(*self.tasks)  # ty: ignore[not-callable]
 
     def setup_consoles(self):
         """Pre-populate the console objects"""
@@ -244,17 +244,17 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
         # Update config with disable_status flag from CLI
         if self.args["disable_status"].value:
             debug("Disabling status context manager via CLI flag")
-            self.config["disable_status"] = True  # type: ignore[index]
+            self.config["disable_status"] = True  # ty: ignore[invalid-assignment]
 
         # Update config with show_command_output flag from CLI
         if self.args["show_command_output"].value:
             debug("Enabling command output display below status via CLI flag")
-            self.config["show_command_output"] = True  # type: ignore[index]
+            self.config["show_command_output"] = True  # ty: ignore[invalid-assignment]
 
         # Update config with init_shell flag from CLI
         if self.args["init_shell"].value:
             debug("Initializing shell for runner via CLI flag")
-            self.config["init_shell"] = True  # type: ignore[index]
+            self.config["init_shell"] = True  # ty: ignore[invalid-assignment]
             # Set shell from $SHELL environment variable
             shell = os.environ.get("SHELL")
             if shell:
@@ -307,7 +307,7 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
             debug("Trying to load internal invoke-toolkit collections")
             ToolkitCollection.from_package(  # pylint: disable=unexpected-keyword-arg
                 "invoke_toolkit.extensions.tasks",
-                self.collection,  # type: ignore
+                self.collection,  # ty: ignore[invalid-argument-type]
             )
 
     def _suggestion_names(self) -> list[str]:
@@ -648,14 +648,15 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
         # In completion mode, check if -r is in the completion context
         if self.args.complete.value and start is None:
             start = self._get_search_root_from_completion()
-        loader = self.loader_class(  # type: ignore
-            config=self.config, start=start
+        loader = self.loader_class(
+            config=self.config,
+            start=start,  # ty: ignore[unknown-argument]
         )
         coll_name = self.args.collection.value
         try:
             module, parent = loader.load(coll_name)
             if getattr(module, "__file__", None):
-                self._task_source = Path(module.__file__)
+                self._task_source = Path(module.__file__)  # ty: ignore[invalid-argument-type]
             # This is the earliest we can load project config, so we should -
             # allows project config to affect the task parsing step!
             # TODO: is it worth merging these set- and load- methods? May
@@ -826,7 +827,7 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
                     # Load internal collections for completion context
                     ToolkitCollection.from_package(  # pylint: disable=unexpected-keyword-arg
                         "invoke_toolkit.extensions.tasks",
-                        self.collection,  # type: ignore
+                        self.collection,  # ty: ignore[invalid-argument-type]
                     )
 
             complete_with_choices(

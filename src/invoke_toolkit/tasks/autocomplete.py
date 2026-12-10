@@ -7,11 +7,13 @@ used with task parameters via Annotated type hints.
 
 import hashlib
 from functools import wraps
-from typing import Any, TypeVar, cast
+from typing import Any, TYPE_CHECKING, TypeVar, cast
 from collections.abc import Callable
 
-from invoke import Context
 from invoke.util import debug
+
+if TYPE_CHECKING:
+    from invoke_toolkit.context import ToolkitContext
 
 # Check if diskcache is available
 try:
@@ -19,14 +21,14 @@ try:
 
     DISKCACHE_AVAILABLE = True
 except ImportError:
-    diskcache = None  # type: ignore[assignment]
+    diskcache = None
     DISKCACHE_AVAILABLE = False
 
 # Import cache directory helper from cache module
 from .cache import get_cache, get_cache_directory
 
 # Type variable for the callback function
-F = TypeVar("F", bound=Callable[[Context, str], list[str]])
+F = TypeVar("F", bound=Callable[["ToolkitContext", str], list[str]])
 
 
 def cached(  # pylint: disable=too-many-statements
@@ -176,7 +178,7 @@ def cached(  # pylint: disable=too-many-statements
             return key_string
 
         @wraps(func)
-        def wrapper(ctx: Context, incomplete: str) -> list[str]:
+        def wrapper(ctx: "ToolkitContext", incomplete: str) -> list[str]:
             cache_key = _make_cache_key(incomplete)
 
             # Try disk cache if available
@@ -251,11 +253,11 @@ def cached(  # pylint: disable=too-many-statements
 
             return info
 
-        wrapper.cache_clear = cache_clear  # type: ignore[attr-defined]
-        wrapper.cache_info = cache_info  # type: ignore[attr-defined]
+        wrapper.cache_clear = cache_clear  # ty: ignore[missing-attribute]
+        wrapper.cache_info = cache_info  # ty: ignore[missing-attribute]
 
         # Store reference to cache for testing
-        wrapper._disk_cache = disk_cache  # type: ignore[attr-defined]  # pylint: disable=protected-access
+        wrapper._disk_cache = disk_cache  # ty: ignore[missing-attribute]  # pylint: disable=protected-access
 
         return cast(F, wrapper)
 

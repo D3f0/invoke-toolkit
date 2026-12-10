@@ -62,7 +62,7 @@ def test_frame_inspect(capsys):
     def task_bar(c): ...
 
     script(argv=["-l"], exit=False)
-    outerr: str = capsys.readouterr()
+    outerr = capsys.readouterr()
     assert "task-foo" in outerr.out
     assert "task-bar" in outerr.out
 

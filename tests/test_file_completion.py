@@ -87,10 +87,10 @@ def test_completion_filepath_lists_files(
     coll = ToolkitCollection()
 
     @task
-    def read(ctx: Context, path: FilePath()) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, path: FilePath()) -> None:  # ty: ignore[invalid-type-form]
         """Read a file."""
 
-    coll.add_task(read)  # type: ignore[arg-type]
+    coll.add_task(read)
 
     output = run_completion(coll, "read", "--path")
 
@@ -115,10 +115,10 @@ def test_completion_filepattern_filters_by_glob(
     coll = ToolkitCollection()
 
     @task
-    def lint(ctx: Context, file: FilePattern("*.py")) -> None:  # type: ignore[invalid-type-form]
+    def lint(ctx: Context, file: FilePattern("*.py")) -> None:  # ty: ignore[invalid-type-form]
         """Lint Python files."""
 
-    coll.add_task(lint)  # type: ignore[arg-type]
+    coll.add_task(lint)
 
     output = run_completion(coll, "lint", "--file")
 
@@ -151,10 +151,10 @@ def test_completion_filepattern_recursive(
     coll = ToolkitCollection()
 
     @task
-    def process(ctx: Context, config: FilePattern("**/*.json")) -> None:  # type: ignore[invalid-type-form]
+    def process(ctx: Context, config: FilePattern("**/*.json")) -> None:  # ty: ignore[invalid-type-form]
         """Process JSON config files."""
 
-    coll.add_task(process)  # type: ignore[arg-type]
+    coll.add_task(process)
 
     output = run_completion(coll, "process", "--config")
 
@@ -186,10 +186,10 @@ def test_completion_filepath_empty_directory(
     coll = ToolkitCollection()
 
     @task
-    def read(ctx: Context, path: FilePath()) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, path: FilePath()) -> None:  # ty: ignore[invalid-type-form]
         """Read a file."""
 
-    coll.add_task(read)  # type: ignore[arg-type]
+    coll.add_task(read)
 
     output = run_completion(coll, "read", "--path")
 
@@ -215,10 +215,10 @@ def test_file_pattern_does_not_escape_cwd(
     coll = ToolkitCollection()
 
     @task
-    def process(ctx: Context, file: FilePattern("../**/*.txt")) -> None:  # type: ignore[invalid-type-form]
+    def process(ctx: Context, file: FilePattern("../**/*.txt")) -> None:  # ty: ignore[invalid-type-form]
         """Process text files."""
 
-    coll.add_task(process)  # type: ignore[arg-type]
+    coll.add_task(process)
 
     output = run_completion(coll, "process", "--file")
 
@@ -240,7 +240,7 @@ def test_pathlib_path_auto_detected(suppress_stderr_logging, tmp_path, monkeypat
     def read(ctx: Context, path: Path) -> None:
         """Read a file using pathlib.Path."""
 
-    coll.add_task(read)  # type: ignore[arg-type]
+    coll.add_task(read)
 
     output = run_completion(coll, "read", "--path")
 
@@ -259,7 +259,7 @@ def test_optional_path_auto_detected(suppress_stderr_logging, tmp_path, monkeypa
     def load(ctx: Context, config: Path | None = None) -> None:
         """Load optional config."""
 
-    coll.add_task(load)  # type: ignore[arg-type]
+    coll.add_task(load)
 
     output = run_completion(coll, "load", "--config")
 
@@ -279,10 +279,10 @@ def test_dirpath_completes_directories_only(
     coll = ToolkitCollection()
 
     @task
-    def export(ctx: Context, output_dir: DirPath()) -> None:  # type: ignore[invalid-type-form]
+    def export(ctx: Context, output_dir: DirPath()) -> None:  # ty: ignore[invalid-type-form]
         """Export to directory."""
 
-    coll.add_task(export)  # type: ignore[arg-type]
+    coll.add_task(export)
 
     output = run_completion(coll, "export", "--output-dir")
 
@@ -301,10 +301,10 @@ def test_filepath_with_dir_okay_false(suppress_stderr_logging, tmp_path, monkeyp
     coll = ToolkitCollection()
 
     @task
-    def read(ctx: Context, file: FilePath(dir_okay=False)) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, file: FilePath(dir_okay=False)) -> None:  # ty: ignore[invalid-type-form]
         """Read a file only."""
 
-    coll.add_task(read)  # type: ignore[arg-type]
+    coll.add_task(read)
 
     output = run_completion(coll, "read", "--file")
 
@@ -327,10 +327,10 @@ def test_filepath_subdirectory_traversal(
     coll = ToolkitCollection()
 
     @task
-    def read(ctx: Context, path: FilePath()) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, path: FilePath()) -> None:  # ty: ignore[invalid-type-form]
         """Read a file."""
 
-    coll.add_task(read)  # type: ignore[arg-type]
+    coll.add_task(read)
 
     # Simulate completing with "subdir/" typed
     from invoke_toolkit.completion import _get_file_completions
@@ -452,10 +452,10 @@ def test_path_type_hint_converts_to_path_object():
         nonlocal received_value
         received_value = file
 
-    coll.add_task(read_path)  # type: ignore[arg-type]
+    coll.add_task(read_path)
 
     # Simulate invoking the task with a string argument
-    read_path.body(None, file="test.txt")  # type: ignore[unresolved-attribute]
+    read_path.body(None, file="test.txt")
 
     assert isinstance(received_value, Path), (
         f"Expected Path, got {type(received_value)}"
@@ -474,17 +474,17 @@ def test_optional_path_converts_to_path_object():
         nonlocal received_value
         received_value = config
 
-    coll.add_task(load_config)  # type: ignore[arg-type]
+    coll.add_task(load_config)
 
     # Test with a value
-    load_config.body(None, config="config.yaml")  # type: ignore[unresolved-attribute]
+    load_config.body(None, config="config.yaml")
     assert isinstance(received_value, Path), (
         f"Expected Path, got {type(received_value)}"
     )
     assert received_value == Path("config.yaml")
 
     # Test with None
-    load_config.body(None, config=None)  # type: ignore[unresolved-attribute]
+    load_config.body(None, config=None)
     assert received_value is None
 
 
@@ -501,9 +501,9 @@ def test_path_conversion_with_annotated():
         nonlocal received_value
         received_value = file
 
-    coll.add_task(process)  # type: ignore[arg-type]
+    coll.add_task(process)
 
-    process.body(None, file="data.json")  # type: ignore[unresolved-attribute]
+    process.body(None, file="data.json")
 
     assert isinstance(received_value, Path), (
         f"Expected Path, got {type(received_value)}"
@@ -520,11 +520,11 @@ def test_filepath_exists_validation_passes(tmp_path, monkeypatch):
     result = None
 
     @task
-    def read(ctx: Context, file: FilePath(exists=True)) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, file: FilePath(exists=True)) -> None:  # ty: ignore[invalid-type-form]
         nonlocal result
         result = file
 
-    read.body(None, file=str(test_file))  # type: ignore[unresolved-attribute]
+    read.body(None, file=str(test_file))
     assert isinstance(result, Path), f"Expected Path, got {type(result)}"
     assert result == test_file
 
@@ -534,11 +534,11 @@ def test_filepath_exists_validation_fails(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     @task
-    def read(ctx: Context, file: FilePath(exists=True)) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, file: FilePath(exists=True)) -> None:  # ty: ignore[invalid-type-form]
         pass
 
     with pytest.raises(Exit, match="Path does not exist"):
-        read.body(None, file="nonexistent.txt")  # type: ignore[unresolved-attribute]
+        read.body(None, file="nonexistent.txt")
 
 
 def test_dirpath_exists_rejects_file(tmp_path, monkeypatch):
@@ -548,11 +548,11 @@ def test_dirpath_exists_rejects_file(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     @task
-    def export(ctx: Context, output_dir: DirPath(exists=True)) -> None:  # type: ignore[invalid-type-form]
+    def export(ctx: Context, output_dir: DirPath(exists=True)) -> None:  # ty: ignore[invalid-type-form]
         pass
 
     with pytest.raises(Exit, match="Expected a directory"):
-        export.body(None, output_dir=str(test_file))  # type: ignore[unresolved-attribute]
+        export.body(None, output_dir=str(test_file))
 
 
 def test_filepath_dir_okay_false_rejects_directory(tmp_path, monkeypatch):
@@ -562,11 +562,11 @@ def test_filepath_dir_okay_false_rejects_directory(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     @task
-    def read(ctx: Context, file: FilePath(exists=True, dir_okay=False)) -> None:  # type: ignore[invalid-type-form]
+    def read(ctx: Context, file: FilePath(exists=True, dir_okay=False)) -> None:  # ty: ignore[invalid-type-form]
         pass
 
     with pytest.raises(Exit, match="Expected a file"):
-        read.body(None, file=str(test_dir))  # type: ignore[unresolved-attribute]
+        read.body(None, file=str(test_dir))
 
 
 def test_file_path_str_type_alias():

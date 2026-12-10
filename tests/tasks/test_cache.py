@@ -419,8 +419,8 @@ def test_task_without_cache(ctx: Context):
         call_count += 1
         return value * 2
 
-    result1 = uncached_task.body(ctx, 5)  # type: ignore[attr-defined]
-    result2 = uncached_task.body(ctx, 5)  # type: ignore[attr-defined]
+    result1 = uncached_task.body(ctx, 5)
+    result2 = uncached_task.body(ctx, 5)
 
     assert result1 == 10
     assert result2 == 10

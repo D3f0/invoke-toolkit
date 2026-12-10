@@ -16,7 +16,9 @@ Note: First completion will be slow, subsequent ones will be instant due to cach
 """
 
 import time
-from typing import Annotated
+from typing import Annotated, cast
+
+from invoke.runners import Result
 
 from invoke_toolkit import Context, cached, task
 
@@ -68,7 +70,7 @@ def complete_git_branches(ctx: Context, incomplete: str) -> list[str]:
     completion requests benefit from the cache.
     """
     # Run git command to get branches
-    result = ctx.run("git branch --list", hide=True, warn=True)
+    result = cast(Result, ctx.run("git branch --list", hide=True, warn=True))
 
     if result.ok:
         branches = [

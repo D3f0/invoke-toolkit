@@ -6,11 +6,12 @@ import sys
 from enum import Enum
 from pathlib import Path
 from textwrap import dedent
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 
 import attrs
 import pytest
 from tomlkit import TOMLDocument, dump, parse
+from tomlkit.items import Table
 
 # from invoke.context import Context
 from invoke_toolkit import Context
@@ -76,7 +77,7 @@ def add_entrypoint(pth: str | Path, name: str, value: Any) -> None:
             toml: TOMLDocument = parse(fp.read())
     else:
         raise ValueError(pth)
-    entry_points = toml["project"].setdefault("entry-points", {})  # type: ignore[union-attr]
+    entry_points = cast(Table, toml["project"]).setdefault("entry-points", {})
     entry_points[name] = value
     with open(pth, mode="w", encoding="utf-8") as fp:
         dump(toml, fp)
@@ -126,7 +127,7 @@ class TempVenv:
 
     def packages(self) -> dict[str, str | dict[str, str]]:
         result = self._call("uv pip list --format json")
-        stdout = result.stdout
+        stdout = cast(bytes, result.stdout)
         decoded = stdout.decode()
         pip_list: list[dict[str, str]] = json.loads(decoded)
 

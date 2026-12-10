@@ -16,7 +16,7 @@ from invoke_toolkit.tasks.types import _FileCompletionMarker
 
 def run_task(task_object, *argv: str) -> None:
     collection = ToolkitCollection()
-    collection.add_task(task_object)  # type: ignore[arg-type]
+    collection.add_task(task_object)
     task_name = task_object.name.replace("_", "-")
     TestingToolkitProgram(namespace=collection).run(["", task_name, *argv])
 
@@ -37,7 +37,7 @@ def test_field_literal_and_factory_defaults_receive_context():
 
     collection = ToolkitCollection()
     collection.configure({"marker": "value"})
-    collection.add_task(sample)  # type: ignore[arg-type]
+    collection.add_task(sample)
     TestingToolkitProgram(namespace=collection).run(["", "sample"])
 
     assert received[0][0:2] == ("static", "configured-value")
@@ -66,7 +66,7 @@ def test_field_uses_environment_config_then_declared_default(monkeypatch):
 
     collection = ToolkitCollection()
     collection.configure({"value": "configured"})
-    collection.add_task(sample)  # type: ignore[arg-type]
+    collection.add_task(sample)
     TestingToolkitProgram(namespace=collection).run(["", "sample"])
     assert received == ["configured"]
 
@@ -93,7 +93,7 @@ def test_configured_uri_uses_local_resolver():
 
     collection = ToolkitCollection()
     collection.configure({"password": "bw://PASSWORD"})  # pragma: allowlist secret
-    collection.add_task(sample)  # type: ignore[arg-type]
+    collection.add_task(sample)
     TestingToolkitProgram(namespace=collection).run(["", "sample"])
     assert received == ["resolved"]
     assert [request.reference for request in calls[0]] == ["bw://PASSWORD"]
@@ -122,7 +122,7 @@ def test_field_uses_annotation_as_parser_kind():
     @task
     def sample(ctx: Context, count: int = Field(default=4)) -> None: ...
 
-    argument = sample.get_arguments()[0]  # type: ignore[attr-defined]
+    argument = sample.get_arguments()[0]
     assert argument.kind is int
 
 
@@ -130,7 +130,7 @@ def test_required_field_is_positional():
     @task
     def sample(ctx: Context, value: str = Field()) -> None: ...
 
-    argument = sample.get_arguments()[0]  # type: ignore[attr-defined]
+    argument = sample.get_arguments()[0]
     assert argument.positional
     assert argument.default is None
 
@@ -146,7 +146,7 @@ def test_environment_value_overrides_configured_uri(monkeypatch):
 
     collection = ToolkitCollection()
     collection.configure({"password": "bw://configured"})  # pragma: allowlist secret
-    collection.add_task(sample)  # type: ignore[arg-type]
+    collection.add_task(sample)
     monkeypatch.setenv("INVOKE_PASSWORD", "bw://environment")
     TestingToolkitProgram(namespace=collection).run(["", "sample"])
     assert received == ["resolved"]
@@ -157,7 +157,7 @@ def test_environment_value_overrides_configured_uri(monkeypatch):
 
 def test_field_rejects_two_default_sources():
     with pytest.raises(TypeError, match="either default or default_factory"):
-        Field(  # type: ignore[call-overload]
+        Field(  # ty: ignore[no-matching-overload]
             default="value", default_factory=lambda ctx: "other"
         )
 
@@ -236,7 +236,7 @@ def test_path_field_keeps_file_completion_and_converts_value(tmp_path, monkeypat
     ) -> None:
         received.append(config)
 
-    marker = sample._file_completion_markers["config"]  # type: ignore[attr-defined]
+    marker = sample._file_completion_markers["config"]  # ty: ignore[missing-attribute]
     assert marker.file_okay and not marker.dir_okay
     run_task(sample)
     assert received == [config_file]
@@ -288,7 +288,7 @@ def test_path_uri_provider_materializes_temporary_file(monkeypatch):
 
 
 def test_local_resolver_rejects_non_string_result():
-    field = Field(resolver=lambda ctx, requests: {"config": Path("unexpected")})
+    field = Field(resolver=lambda ctx, requests: {"config": Path("unexpected")})  # ty: ignore[invalid-argument-type]
     with pytest.raises(Exit, match="non-string value"):
         resolve_field_references(
             Context(),
@@ -441,7 +441,7 @@ def test_postponed_annotation_controls_field_parser_kind():
     from tests.fixtures.future_fields import future_count, received
 
     received.clear()
-    assert future_count.get_arguments()[0].kind is int  # type: ignore[attr-defined]
+    assert future_count.get_arguments()[0].kind is int
     run_task(future_count, "--count", "7")
     assert received == [7]
 
@@ -453,7 +453,7 @@ def test_required_field_uses_annotation_parser_kind():
     def sample(ctx: Context, count: int = Field()) -> None:
         received.append(count)
 
-    assert sample.get_arguments()[0].kind is int  # type: ignore[attr-defined]
+    assert sample.get_arguments()[0].kind is int
     run_task(sample, "7")
     assert received == [7]
 
@@ -504,7 +504,7 @@ def test_help_listing_and_completion_do_not_materialize_field(
     ) -> None: ...
 
     collection = ToolkitCollection()
-    collection.add_task(sample)  # type: ignore[arg-type]
+    collection.add_task(sample)
     TestingToolkitProgram(namespace=collection).run(["", "sample", "--help"])
     TestingToolkitProgram(namespace=collection).run(["", "--list"])
     TestingToolkitProgram(namespace=collection).run(
@@ -625,7 +625,7 @@ def test_parameterized_pre_call_explicit_value_bypasses_factory():
     def setup(ctx: Context, value: str = Field(default_factory=factory)) -> None:
         received.append(value)
 
-    @task(pre=[call(setup, value="explicit")])  # type: ignore[arg-type]
+    @task(pre=[call(setup, value="explicit")])
     def build(ctx: Context) -> None: ...
 
     run_task(build)
@@ -719,7 +719,7 @@ def test_local_callbacks_with_same_scheme_do_not_mix():
 def test_local_file_cleanup_lifetimes(tmp_path):
     created: list[Path] = []
 
-    class TemporaryField(Field):  # type: ignore[invalid-base]
+    class TemporaryField(Field):  # ty: ignore[invalid-base]
         def create_temporary_file(self, request, value):
             path = tmp_path / f"{request.parameter}-{len(created)}"
             path.write_text(value, encoding="utf-8")
@@ -769,9 +769,9 @@ def test_local_field_validation_errors():
     with pytest.raises(TypeError, match="cannot be called"):
         template(default="value")(default="again")
     with pytest.raises(TypeError, match="resolver must be callable"):
-        Field(resolver=object())  # type: ignore[arg-type]
+        Field(resolver=object())  # ty: ignore[invalid-argument-type]
     with pytest.raises(ValueError, match="cleanup must be"):
-        Field(cleanup="forever")  # type: ignore[arg-type]
+        Field(cleanup="forever")  # ty: ignore[invalid-argument-type]
 
 
 def test_legacy_global_provider_warning_is_once(monkeypatch):
@@ -807,7 +807,7 @@ def test_pipeline_cleanup_waits_for_pre_and_post_tasks(tmp_path):
     created: list[Path] = []
     calls: list[tuple[str, bool]] = []
 
-    class TemporaryField(Field):  # type: ignore[invalid-base]
+    class TemporaryField(Field):  # ty: ignore[invalid-base]
         def create_temporary_file(self, request, value):
             path = tmp_path / request.parameter
             path.write_text(value, encoding="utf-8")
@@ -847,7 +847,7 @@ def test_local_cleanup_handles_failure_and_symlink(tmp_path):
     target.write_text("content", encoding="utf-8")
     link.symlink_to(target)
 
-    class LinkField(Field):  # type: ignore[invalid-base]
+    class LinkField(Field):  # ty: ignore[invalid-base]
         def create_temporary_file(self, request, value):
             del request, value
             return link
@@ -877,7 +877,7 @@ def test_local_cleanup_does_not_delete_directory(tmp_path):
     directory = tmp_path / "resolved-directory"
     directory.mkdir()
 
-    class DirectoryField(Field):  # type: ignore[invalid-base]
+    class DirectoryField(Field):  # ty: ignore[invalid-base]
         def create_temporary_file(self, request, value):
             del request, value
             return directory

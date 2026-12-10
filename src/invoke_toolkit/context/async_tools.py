@@ -9,7 +9,7 @@ import os
 import sys
 from contextlib import contextmanager
 from typing import Any
-from collections.abc import Awaitable, Iterator
+from collections.abc import Awaitable, Generator
 
 from invoke.exceptions import CommandTimedOut, UnexpectedExit
 from invoke.runners import Result, default_encoding, normalize_hide
@@ -21,7 +21,7 @@ _async_task_context: contextvars.ContextVar[bool] = contextvars.ContextVar(
 
 
 @contextmanager
-def async_task_context() -> Iterator[None]:
+def async_task_context() -> Generator[None, None, None]:
     """Mark synchronous context methods called from an async task."""
     token = _async_task_context.set(True)
     try:

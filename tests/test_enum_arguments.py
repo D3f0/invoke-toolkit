@@ -160,7 +160,7 @@ def test_enum_cli_string_conversion():
 
     ctx = ToolkitContext()
     # CLI passes "red" as string, task decorator converts to Color.RED
-    paint(ctx, "red")  # type: ignore[arg-type]
+    paint(ctx, "red")  # ty: ignore[invalid-argument-type]
 
     assert results["color"] == Color.RED
     assert results["value"] == "red"
@@ -179,10 +179,10 @@ def test_enum_cli_multiple_colors():
     ctx = ToolkitContext()
 
     # Test each color via CLI string
-    paint(ctx, "green")  # type: ignore[arg-type]
+    paint(ctx, "green")  # ty: ignore[invalid-argument-type]
     assert results["color"] == Color.GREEN
 
-    paint(ctx, "blue")  # type: ignore[arg-type]
+    paint(ctx, "blue")  # ty: ignore[invalid-argument-type]
     assert results["color"] == Color.BLUE
 
 
@@ -196,7 +196,7 @@ def test_enum_cli_invalid_value_error():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        paint(ctx, "purple")  # type: ignore[arg-type]
+        paint(ctx, "purple")  # ty: ignore[invalid-argument-type]
 
 
 def test_enum_cli_with_multiple_params():
@@ -217,7 +217,7 @@ def test_enum_cli_with_multiple_params():
 
     ctx = ToolkitContext()
     # All passed as strings from CLI
-    configure(ctx, "red", "blue", "large")  # type: ignore[arg-type]
+    configure(ctx, "red", "blue", "large")  # ty: ignore[invalid-argument-type]
 
     assert results["primary"] == Color.RED
     assert results["secondary"] == Color.BLUE
@@ -235,7 +235,7 @@ def test_enum_cli_mixed_with_strings():
         results["color"] = color
 
     ctx = ToolkitContext()
-    create(ctx, "widget", "green")  # type: ignore[arg-type]
+    create(ctx, "widget", "green")  # ty: ignore[invalid-argument-type]
 
     assert results["name"] == "widget"
     assert results["color"] == Color.GREEN
@@ -275,7 +275,7 @@ def test_literal_cli_all_values():
     ctx = ToolkitContext()
 
     for level_val in ["debug", "info", "error"]:
-        log_level(ctx, level_val)  # type: ignore[arg-type]
+        log_level(ctx, level_val)
         assert results["level"] == level_val
 
 
@@ -289,7 +289,7 @@ def test_literal_cli_invalid_value_error():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        build(ctx, "production")  # type: ignore[arg-type]
+        build(ctx, "production")  # ty: ignore[invalid-argument-type]
 
 
 def test_literal_union_cli():
@@ -305,7 +305,7 @@ def test_literal_union_cli():
         results["stage"] = stage
 
     ctx = ToolkitContext()
-    process(ctx, "process")  # type: ignore[arg-type]
+    process(ctx, "process")
 
     assert results["stage"] == "process"
 
@@ -421,7 +421,7 @@ def test_mixed_enum_and_literal_cli():
         results["mode"] = mode
 
     ctx = ToolkitContext()
-    configure(ctx, "red", "fast")  # type: ignore[arg-type]
+    configure(ctx, "red", "fast")  # ty: ignore[invalid-argument-type]
 
     assert results["color"] == Color.RED
     assert results["mode"] == "fast"
@@ -441,7 +441,7 @@ def test_mixed_invalid_enum_cli():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        configure(ctx, "invalid", "fast")  # type: ignore[arg-type]
+        configure(ctx, "invalid", "fast")  # ty: ignore[invalid-argument-type]
 
 
 def test_mixed_invalid_literal_cli():
@@ -458,7 +458,7 @@ def test_mixed_invalid_literal_cli():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        configure(ctx, "red", "medium")  # type: ignore[arg-type]
+        configure(ctx, "red", "medium")  # ty: ignore[invalid-argument-type]
 
 
 def test_enum_with_default_value_cli():
@@ -475,7 +475,7 @@ def test_enum_with_default_value_cli():
 
     ctx = ToolkitContext()
     # Override default via CLI
-    paint(ctx, "blue")  # type: ignore[arg-type]
+    paint(ctx, "blue")  # ty: ignore[invalid-argument-type]
 
     assert results["color"] == Color.BLUE
 
@@ -497,7 +497,7 @@ def test_enum_with_multiple_positional_cli():
         results["size"] = size
 
     ctx = ToolkitContext()
-    draw(ctx, "circle", "green", "large")  # type: ignore[arg-type]
+    draw(ctx, "circle", "green", "large")  # ty: ignore[invalid-argument-type]
 
     assert results["shape"] == "circle"
     assert results["color"] == Color.GREEN
@@ -515,7 +515,7 @@ def test_enum_string_value_not_name():
 
     ctx = ToolkitContext()
     # Pass the VALUE "red", not the NAME "RED"
-    paint(ctx, "red")  # type: ignore[arg-type]
+    paint(ctx, "red")  # ty: ignore[invalid-argument-type]
 
     assert results["color"] == Color.RED
     assert results["color"].name == "RED"
@@ -537,7 +537,7 @@ def test_enum_error_shows_all_options():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        paint(ctx, "invalid")  # type: ignore[arg-type]
+        paint(ctx, "invalid")  # ty: ignore[invalid-argument-type]
 
 
 def test_literal_error_shows_all_options():
@@ -550,7 +550,7 @@ def test_literal_error_shows_all_options():
 
     ctx = ToolkitContext()
     with pytest.raises(SystemExit):
-        build(ctx, "test")  # type: ignore[arg-type]
+        build(ctx, "test")  # ty: ignore[invalid-argument-type]
 
 
 def test_task_integration_flags(
@@ -570,7 +570,7 @@ def test_task_integration_flags(
 
     result = temp_venv.run("invoke-toolkit select-size -s small", text=True)
 
-    assert "<enum 'Size'>" in result.stdout
+    assert "<enum 'Size'>" in result.stdout  # ty: ignore[unsupported-operator]
 
 
 def test_task_integration_literal(
@@ -590,4 +590,4 @@ def test_task_integration_literal(
 
     result = temp_venv.run("invoke-toolkit set-level -l debug", text=True)
 
-    assert "Level: debug" in result.stdout
+    assert "Level: debug" in result.stdout  # ty: ignore[unsupported-operator]

@@ -1,5 +1,6 @@
 from pathlib import Path
 from textwrap import dedent
+from typing import cast
 
 import pytest
 from invoke.runners import Result
@@ -23,9 +24,10 @@ def test_loader_from_entrypoints(
     name = "a_plugin"
     with ctx.cd(plugin_src_root):
         ctx.run(f"uv init --package {name} --python 3.11")
-        plugin__init__loc: str = ctx.run(
-            f"find {plugin_src_root} -type f -name __init__.py"
-        ).stdout.strip()
+        result = cast(
+            Result, ctx.run(f"find {plugin_src_root} -type f -name __init__.py")
+        )
+        plugin__init__loc = result.stdout.strip()
         plugin_package_path = plugin_src_root / name
         plugin__init__ = Path(plugin__init__loc)
         plugin__init__.write_text(
@@ -45,14 +47,16 @@ def test_loader_from_entrypoints(
         add_entrypoint(plugin_toml_path, COLLECTION_ENTRY_POINT, {name: name})
 
         with ctx.cd(plugin_package_path):
-            res = ctx.run("uv venv && uv pip install -e .", warn=True)
+            res = cast(Result, ctx.run("uv venv && uv pip install -e .", warn=True))
             assert res.ok, res.stderr
         # import os
 
         # os.system(f"yazi {plugin_toml_path.parent}")
-    result = ctx.run(f"uv pip install -e {plugin_package_path}", warn=True)
+    result = cast(
+        Result, ctx.run(f"uv pip install -e {plugin_package_path}", warn=True)
+    )
     assert result.ok, "Failed to install editable plugin package"
-    res = ctx.run("it -l", pty=False, warn=True)
+    res = cast(Result, ctx.run("it -l", pty=False, warn=True))
     assert res.ok, res.stderr
 
 

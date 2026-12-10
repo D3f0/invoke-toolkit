@@ -54,7 +54,7 @@ def test_completion_enum_choices():
     def paint(ctx: Context, color: Color = Color.RED) -> None:
         """Paint with a color."""
 
-    coll.add_task(paint)  # type: ignore[arg-type]
+    coll.add_task(paint)
 
     output = run_completion(coll, "paint", "--color")
 
@@ -71,7 +71,7 @@ def test_completion_literal_choices():
     def build(ctx: Context, mode: Literal["debug", "release"] = "debug") -> None:
         """Build with a mode."""
 
-    coll.add_task(build)  # type: ignore[arg-type]
+    coll.add_task(build)
 
     output = run_completion(coll, "build", "--mode")
 
@@ -93,7 +93,7 @@ def test_completion_multiple_enum_params():
     ) -> None:
         """Configure with color and size."""
 
-    coll.add_task(configure)  # type: ignore[arg-type]
+    coll.add_task(configure)
 
     # Test color completion
     output = run_completion(coll, "configure", "--color")
@@ -168,7 +168,7 @@ def test_positional_completion_with_callback():
     ) -> None:
         """Get a config value."""
 
-    coll.add_task(get_config)  # type: ignore[arg-type]
+    coll.add_task(get_config)
 
     # Test getting choices for the positional 'path' argument
     choices = get_choices_for_argument(coll, "get-config", "path", "")
@@ -196,7 +196,7 @@ def test_positional_completion_filters_by_incomplete():
     ) -> None:
         """Get a config value."""
 
-    coll.add_task(get_config)  # type: ignore[arg-type]
+    coll.add_task(get_config)
 
     # Test filtering by incomplete
     choices = get_choices_for_argument(coll, "get-config", "path", "run")
@@ -213,7 +213,7 @@ def test_completion_union_literal():
     def process(ctx: Context, level: Literal["low", "high"] | None = None) -> None:
         """Process with a level."""
 
-    coll.add_task(process)  # type: ignore[arg-type]
+    coll.add_task(process)
 
     output = run_completion(coll, "process", "--level")
 
@@ -239,7 +239,7 @@ def test_completion_callback_basic():
     ) -> None:
         pass
 
-    coll.add_task(deploy)  # type: ignore[arg-type]
+    coll.add_task(deploy)
 
     output = run_completion(coll, "deploy", "--branch")
 
@@ -268,7 +268,7 @@ def test_completion_callback_with_filtering():
     ) -> None:
         pass
 
-    coll.add_task(deploy)  # type: ignore[arg-type]
+    coll.add_task(deploy)
 
     # Test with no filter - all branches returned via --complete
     output = run_completion(coll, "deploy", "--branch")
@@ -320,7 +320,7 @@ def test_completion_callback_priority_over_enum():
     ) -> None:
         pass
 
-    coll.add_task(deploy)  # type: ignore[arg-type]
+    coll.add_task(deploy)
 
     output = run_completion(coll, "deploy", "--env")
 
@@ -355,7 +355,7 @@ def test_positional_completion_with_callback_returns_handled_and_suppress():
     ) -> None:
         """Get a value."""
 
-    coll.add_task(get_value)  # type: ignore[arg-type]
+    coll.add_task(get_value)
 
     # Create a parser context for the task
     ctx = ParserContext(name="get-value")
@@ -379,7 +379,7 @@ def test_positional_completion_without_callback_returns_not_handled_but_suppress
     ) -> None:
         """Set a value."""
 
-    coll.add_task(set_value)  # type: ignore[arg-type]
+    coll.add_task(set_value)
 
     # Create a parser context for the task
     ctx = ParserContext(name="set-value")
@@ -406,7 +406,7 @@ def test_positional_completion_out_of_range_allows_task_completion():
     ) -> None:
         """A simple task."""
 
-    coll.add_task(simple_task)  # type: ignore[arg-type]
+    coll.add_task(simple_task)
 
     # Create a parser context for the task
     ctx = ParserContext(name="simple-task")
@@ -705,7 +705,7 @@ def test_completion_callback_timeout():
     ) -> None:
         """Task with slow completion callback."""
 
-    coll.add_task(slow_task)  # type: ignore[arg-type]
+    coll.add_task(slow_task)
 
     # The callback should timeout and return empty list
     # Default timeout is 10 seconds, so this should fail fast
@@ -737,7 +737,7 @@ def test_completion_callback_respects_config_timeout():
     ) -> None:
         """Task with moderate completion callback."""
 
-    coll.add_task(moderate_task)  # type: ignore[arg-type]
+    coll.add_task(moderate_task)
 
     # With default timeout of 10s, this 3s callback should complete successfully
     start = time.time()
@@ -766,7 +766,7 @@ def test_completion_callback_fast_succeeds():
     ) -> None:
         """Task with fast completion callback."""
 
-    coll.add_task(fast_task)  # type: ignore[arg-type]
+    coll.add_task(fast_task)
 
     # The callback should complete successfully
     start = time.time()
@@ -799,7 +799,7 @@ def test_completion_callback_timeout_with_filtering():
     ) -> None:
         """Task with filtered completion callback."""
 
-    coll.add_task(filtered_task)  # type: ignore[arg-type]
+    coll.add_task(filtered_task)
 
     # Should timeout even when filtering
     start = time.time()
@@ -834,7 +834,7 @@ def test_completion_callback_timeout_env_variable():
     ) -> None:
         """Task with completion callback for env testing."""
 
-    coll.add_task(env_task)  # type: ignore[arg-type]
+    coll.add_task(env_task)
 
     # With default 10s timeout, 1s callback should succeed
     start = time.time()
@@ -884,10 +884,10 @@ def test_completion_callback_with_cached_decorator():
     ) -> None:
         """Task with cached completion callback."""
 
-    coll.add_task(cached_task)  # type: ignore[arg-type]
+    coll.add_task(cached_task)
 
     # Clear any existing cache
-    cached_callback.cache_clear()
+    cached_callback.cache_clear()  # ty: ignore[missing-attribute]
 
     # First call - should invoke the callback
     choices = get_choices_for_argument(coll, "cached-task", "fruit", "")
@@ -945,10 +945,10 @@ def test_completion_callback_cached_decorator_with_slow_operation():
     ) -> None:
         """Task with slow cached completion callback."""
 
-    coll.add_task(slow_cached_task)  # type: ignore[arg-type]
+    coll.add_task(slow_cached_task)
 
     # Clear any existing cache
-    slow_cached_callback.cache_clear()
+    slow_cached_callback.cache_clear()  # ty: ignore[missing-attribute]
 
     # First call - completes within default 10s timeout
     choices = get_choices_for_argument(coll, "slow-cached-task", "value", "")
@@ -996,7 +996,7 @@ def test_completion_callback_with_lru_cache_manual():
     ) -> None:
         """Task with manual cached completion callback."""
 
-    coll.add_task(manual_task)  # type: ignore[arg-type]
+    coll.add_task(manual_task)
 
     # First call - should invoke the expensive fetch operation
     choices = get_choices_for_argument(coll, "manual-task", "fruit", "")
@@ -1041,10 +1041,10 @@ def test_completion_callback_cached_decorator_uses_diskcache():
     ) -> None:
         """Task with disk-cached completion callback."""
 
-    coll.add_task(disk_task)  # type: ignore[arg-type]
+    coll.add_task(disk_task)
 
     # Clear any existing cache
-    disk_cached_callback.cache_clear()
+    disk_cached_callback.cache_clear()  # ty: ignore[missing-attribute]
 
     # First call
     choices = get_choices_for_argument(coll, "disk-task", "value", "")
@@ -1102,7 +1102,7 @@ def test_completion_callback_cached_decorator_without_diskcache():
     ) -> None:
         """Task with completion callback but no caching."""
 
-    coll.add_task(no_cache_task)  # type: ignore[arg-type]
+    coll.add_task(no_cache_task)
 
     # First call
     choices = get_choices_for_argument(coll, "no-cache-task", "value", "")
@@ -1150,7 +1150,7 @@ def test_completion_callback_has_access_to_config():
     ) -> None:
         """Task that uses config in completion callback."""
 
-    coll.add_task(config_task)  # type: ignore[arg-type]
+    coll.add_task(config_task)
 
     # Get completion choices
     choices = get_choices_for_argument(coll, "config-task", "option", "")
@@ -1190,7 +1190,7 @@ def test_completion_callback_reads_config_from_project_file(tmp_path):
     ) -> None:
         """Task whose callback reads config from a project file."""
 
-    coll.add_task(file_config_task)  # type: ignore[arg-type]
+    coll.add_task(file_config_task)
 
     # Build the config exactly as the program does: set project location then merge
     config = ToolkitConfig(project_location=tmp_path)
@@ -1235,7 +1235,7 @@ def test_completion_callback_without_config_uses_toolkit_defaults(tmp_path):
     ) -> None:
         """Task whose callback is called without an explicit config."""
 
-    coll.add_task(no_config_task)  # type: ignore[arg-type]
+    coll.add_task(no_config_task)
 
     # No config kwarg → fresh ToolkitConfig() → built-in default (10.0)
     choices = get_choices_for_argument(coll, "no-config-task", "option", "")
@@ -1345,7 +1345,7 @@ def test_completion_callback_config_not_base_invoke_config(tmp_path):
     ) -> None:
         """Task whose callback inspects the config type."""
 
-    coll.add_task(type_task)  # type: ignore[arg-type]
+    coll.add_task(type_task)
 
     choices = get_choices_for_argument(coll, "type-task", "option", "")
 

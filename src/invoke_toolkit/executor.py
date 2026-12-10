@@ -287,7 +287,7 @@ class ToolkitExecutor(Executor):
                 debug(f"{call!r}: found in list already, skipping")
         return deduped
 
-    def expand_calls(  # pyright: ignore[reportIncompatibleMethodOverride]
+    def expand_calls(  # ty: ignore[incompatible-method-override]
         self, calls: Sequence[Any]
     ) -> list[_PlanEntry]:
         """

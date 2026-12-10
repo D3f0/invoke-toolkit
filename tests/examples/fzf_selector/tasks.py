@@ -12,7 +12,9 @@ Try these commands:
     intk cleanup             # Select files to delete
 """
 
-from typing import Annotated
+from typing import Annotated, cast
+
+from invoke.runners import Result
 
 from invoke_toolkit import Context, task
 from invoke_toolkit.utils.fzf import select, select_from_command
@@ -66,7 +68,7 @@ def checkout(ctx: Context):
     )
 
     if branch:
-        branch = branch.strip()
+        branch = cast(str, branch).strip()
         print(f"Checking out {branch}...")
         ctx.run(f"git checkout {branch}")
     else:
@@ -109,7 +111,9 @@ def docker_logs(ctx: Context):
     Falls back to rich-based selection if fzf is not installed.
     """
     # Check if docker is available
-    result = ctx.run("docker ps --format '{{.Names}}'", warn=True, hide=True)
+    result = cast(
+        Result, ctx.run("docker ps --format '{{.Names}}'", warn=True, hide=True)
+    )
     if not result.ok:
         ctx.rich_exit("Docker is not running or not installed")
 
@@ -240,9 +244,9 @@ def kill_process(ctx: Context):
     )
 
     if process:
-        pid = process.split()[1]
+        pid = cast(str, process).split()[1]
         print(f"Killing process {pid}...")
-        result = ctx.run(f"kill {pid}", warn=True)
+        result = cast(Result, ctx.run(f"kill {pid}", warn=True))
         if result.ok:
             print(f"✓ Process {pid} killed")
         else:

@@ -81,9 +81,9 @@ uv run pytest tests/test_specific.py
 uv run pytest -k test_name
 ```
 
-Dependency groups separate the CI runner (`ci`), suite dependencies (`test`),
-public-API typing checks (`typing`), developer tooling (`dev`, which includes
-`test` and `typing`), and documentation (`doc`).
+Dependency groups separate the CI runner (`ci`), the test suite (`test`, which
+includes `typing` for the typing fixtures), public API typing checks (`typing`),
+developer tooling (`dev`, which includes `test`), and documentation (`doc`).
 GitHub Actions installs only the Nox runner; each Nox session synchronizes the
 package and `test` group for its declared Python version, without developer or
 documentation tooling:
@@ -96,11 +96,27 @@ For a single test environment without developer tooling:
 uv run --locked --no-default-groups --group test pytest
 ```
 
-GitHub Actions also checks package-root imports with Pyright, using the separate
-`typing` group rather than installing the full developer environment:
+### Static typing
+
+[ty](https://docs.astral.sh/ty/) 1.0.0 is the project's Python type checker. Run
+the full check with either command:
+
 ```bash
-uv run --locked --no-default-groups --group typing pyright --project tests/typecheck/public_api.json
+uv run --locked intk type-check --all-files
+hatch run types:check
 ```
+
+Without `--all-files`, `intk type-check` checks staged Python files if there are
+any; otherwise it runs the full check. The full check covers package source,
+project tests and typing fixtures, and the repository's task and Nox files. The
+vendored upstream Invoke tests are run by pytest but are outside the typing scope.
+
+GitHub Actions checks the package-root API with just the `typing` group:
+```bash
+uv run --locked --no-default-groups --group typing ty check tests/typecheck/public_api.py
+```
+
+Reference: [Python Bytes Podcast Ep. 508](https://youtu.be/ePzz6xOOqtA?t=634).
 
 ### Development Setup
 

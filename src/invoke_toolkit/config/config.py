@@ -148,13 +148,13 @@ class ToolkitConfig(Config):
             )
 
         if path is None:
-            data = dict(self.items())  # type: ignore[arg-type]
+            data = dict(self.items())
         else:
             # Navigate to the nested section
             current: Any = self
             for key in path.split("."):
                 current = current[key]
-            data = dict(current.items())  # type: ignore[arg-type]
+            data = dict(current.items())
 
         return schema_cls.from_dict(data)
 
@@ -229,7 +229,7 @@ def _navigate_config_path(config: "ToolkitConfig", path: str) -> tuple[Any, bool
         Tuple of (value, found) where found is True if the path exists
     """
     keys = path.split(".")
-    current = dict(config)  # type: ignore[arg-type]
+    current = dict(config)  # ty: ignore[no-matching-overload]
 
     for key in keys:
         if _is_dict_like(current) and key in current:
@@ -429,7 +429,7 @@ def get_config_value(  # pylint: disable=inconsistent-return-statements
         final_exit_code = 1  # Default for exit_message-only case
 
     # Navigate through the nested config
-    value, found = _navigate_config_path(ctx.config, path)  # type: ignore[arg-type]
+    value, found = _navigate_config_path(ctx.config, path)  # ty: ignore[invalid-argument-type]
 
     # If found, return the value (even if it's falsy like False, 0, "", None)
     if found:

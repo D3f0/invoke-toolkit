@@ -16,14 +16,15 @@ import subprocess
 import tempfile
 from pathlib import Path
 from shutil import which
-from typing import Any
+from typing import Any, cast
 
-
-from invoke_toolkit.context import ToolkitContext
+from invoke.runners import Result
 from invoke.util import debug
 from rich.console import Console
 from rich.prompt import Prompt
 from rich.table import Table
+
+from invoke_toolkit.context import ToolkitContext
 
 # Track if we've shown the warning to avoid spam
 _fzf_warning_shown = False
@@ -554,7 +555,7 @@ def select_from_command(  # pylint: disable=too-many-locals,too-many-branches,to
         _show_fzf_warning(ctx, force_fallback=force_fallback)
         # Run command to get choices and use rich fallback
         debug(f"Running command to get choices: {command}")
-        result = ctx.run(command, hide=True, warn=True)
+        result = cast(Result | None, ctx.run(command, hide=True, warn=True))
         if result is None or not result.ok:
             debug("Command failed to execute")
             return [] if multi else None
@@ -614,7 +615,7 @@ def select_from_command(  # pylint: disable=too-many-locals,too-many-branches,to
     debug(f"Running command to get input: {command}")
 
     # Run command to get output
-    cmd_result = ctx.run(command, hide=True, warn=True)
+    cmd_result = cast(Result | None, ctx.run(command, hide=True, warn=True))
     if cmd_result is None or not cmd_result.ok:
         debug("Command failed to execute")
         return [] if multi else None

@@ -133,7 +133,7 @@ def test_grouped_pre_tasks_do_not_crash_async_task_detection():
     def pre_two(ctx: Context):
         calls.append("pre-two")
 
-    @task(pre=[[pre_one, pre_two]])  # type: ignore[arg-type]
+    @task(pre=[[pre_one, pre_two]])  # ty: ignore[invalid-argument-type]
     def build(ctx: Context):
         calls.append("build")
 
@@ -160,9 +160,7 @@ def test_async_local_field_cleanup_on_completion(tmp_path):
         resolved_paths.append(config)
         seen.append(config.exists())
 
-    program = TestingToolkitProgram(
-        namespace=ToolkitCollection("sample", sample)  # type: ignore[arg-type]
-    )
+    program = TestingToolkitProgram(namespace=ToolkitCollection("sample", sample))
     program.run(["", "sample"], exit=False)
     assert seen == [True]
     assert not resolved_paths[0].exists()

@@ -126,7 +126,7 @@ def test_plugin_list_works_when_receipt_is_unavailable(tmp_path: Path):
         patch.object(plugin, "load_receipt", side_effect=ReceiptError("missing")),
         patch.object(plugin, "installed_plugins", return_value=(provider,)),
     ):
-        plugin.list_.body(ctx)  # type: ignore[attr-defined]
+        plugin.list_.body(ctx)
 
     ctx.print.assert_any_call("- acme-plugin v2 [acme] (source unavailable)")
 
@@ -428,7 +428,7 @@ def test_plugin_tasks_run_plans_and_report_editable_skip(tmp_path: Path):
         ),
         patch.object(plugin, "run_uv", return_value=0) as execute,
     ):
-        plugin.add.body(ctx, source="acme-plugin>=2")  # type: ignore[attr-defined]
+        plugin.add.body(ctx, source="acme-plugin>=2")
     execute.assert_called_once_with(add_args(receipt, "acme-plugin>=2"))
 
     ctx.reset_mock()
@@ -440,7 +440,7 @@ def test_plugin_tasks_run_plans_and_report_editable_skip(tmp_path: Path):
         ),
         patch.object(plugin, "run_uv", return_value=0) as execute,
     ):
-        plugin.update.body(ctx, name="")  # type: ignore[attr-defined]
+        plugin.update.body(ctx, name="")
     execute.assert_not_called()
     ctx.print.assert_any_call("Skipped editable plugin: linked-plugin")
 
@@ -458,5 +458,5 @@ def test_plugin_task_propagates_uv_failure(tmp_path: Path):
         ),
         patch.object(plugin, "run_uv", return_value=2),
     ):
-        plugin.add.body(ctx, source="acme-plugin")  # type: ignore[attr-defined]
+        plugin.add.body(ctx, source="acme-plugin")
     ctx.rich_exit.assert_called_once_with("uv tool install failed", exit_code=2)

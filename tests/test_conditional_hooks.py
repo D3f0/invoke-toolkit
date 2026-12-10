@@ -173,7 +173,7 @@ def test_failed_checks_close_terminal_status_and_clean_pipeline(failure, termina
     @task
     async def check(
         ctx: Context,
-        resolved: Path = Field(default="test://resolve", resolver=resolve),  # type: ignore[assignment]
+        resolved: Path = Field(default="test://resolve", resolver=resolve),  # ty: ignore[no-matching-overload]
     ):
         paths.append(resolved)
         assert resolved.read_text() == "value"
