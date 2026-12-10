@@ -194,7 +194,7 @@ def _extract_literal_from_union(annotation: Any) -> tuple[Any, ...] | None:
     """
     Extract Literal values from a Union type (e.g., Literal["a", "b"] | None).
 
-    Handles both typing.Union and types.UnionType (Python 3.10+ |).
+    Handles both typing.Union and unions written with |.
 
     Args:
         annotation: The Union type annotation to extract from
@@ -219,7 +219,7 @@ def _is_union_type(annotation: Any) -> bool:
     """
     Check if annotation is a Union type (typing.Union or types.UnionType).
 
-    Handles both typing.Union and types.UnionType (Python 3.10+ |).
+    Handles both typing.Union and unions written with |.
 
     Args:
         annotation: The annotation to check
@@ -235,7 +235,7 @@ def _extract_enum_from_union(annotation: Any) -> type[Enum] | None:
     """
     Extract enum type from a Union type (e.g., Enum | None).
 
-    Handles both typing.Union and types.UnionType (Python 3.10+ |).
+    Handles both typing.Union and unions written with |.
 
     Args:
         annotation: The Union type annotation to extract from
@@ -708,9 +708,9 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
             return "result"
 
         # Using enums for parameter choices
-        from enum import Enum
+        from enum import StrEnum
 
-        class Color(str, Enum):
+        class Color(StrEnum):
             RED = "red"
             GREEN = "green"
 

@@ -58,4 +58,4 @@ project_description:
 python_version:
   type: str
   help: Minimum Python version required
-  default: "3.10"
+  default: "3.11"

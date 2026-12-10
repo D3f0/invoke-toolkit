@@ -313,10 +313,10 @@ def test_direct_python_call_uses_factory_and_explicit_kwarg_wins():
 
 
 def test_enum_literal_and_optional_fields_materialize():
-    from enum import Enum
+    from enum import StrEnum
     from typing import Literal
 
-    class Mode(str, Enum):
+    class Mode(StrEnum):
         FAST = "fast"
 
     received: list[tuple[Mode, str, str | None]] = []

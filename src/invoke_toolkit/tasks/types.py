@@ -305,8 +305,7 @@ def is_path_type(annotation: Any) -> bool:
 
         origin = get_origin(annotation)
 
-        # Handle Union types (including Optional which is Union[X, None])
-        # Also handle types.UnionType (Python 3.10+ pipe syntax)
+        # Handle both typing.Union and unions written with |.
         if origin is Union or isinstance(annotation, types.UnionType):
             args = get_args(annotation)
             # Check if any non-None arg is a Path type

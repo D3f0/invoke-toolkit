@@ -23,7 +23,7 @@ Invoke Toolkit retains Invoke's Python task functions, contexts, pre/post tasks,
 
 This index covers **all 66 merged pull requests through #152**, at source baseline [`69f099a`](https://github.com/D3f0/invoke-toolkit/tree/69f099a). Each row links the originating PR and its current guide. Related fixes are sections within the same guide rather than duplicate manuals. Guide examples follow current source, not stale historical PR snippets.
 
-CI, dependency and release-maintenance changes are retained as maintenance, not claimed as new library APIs. #22 is an autoprint regression test; #44 adds a dependency, not an HTTP client abstraction. The generated package's Python requirement is separate from the library's Python >=3.10 requirement. Invoke 3 compatibility (#114) exposes upstream functionality; it does not mean Toolkit invented wrapper tasks.
+CI, dependency and release-maintenance changes are retained as maintenance, not claimed as new library APIs. #22 is an autoprint regression test; #44 adds a dependency, not an HTTP client abstraction. Invoke 3 compatibility (#114) exposes upstream functionality; it does not mean Toolkit invented wrapper tasks.
 
 | Merged PR | Current improvement or maintenance scope | Documentation |
 | --- | --- | --- |
