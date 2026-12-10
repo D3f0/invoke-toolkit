@@ -1,5 +1,3 @@
-# pyright: ignore[reportMissingParameterType]
-
 import json
 import re
 import shlex
@@ -7,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from shutil import which
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 
 from invoke.runners import Result
 from invoke.util import debug
@@ -50,10 +48,14 @@ def version(
     """Shows package version (git based), including uv tool plugins when detectable."""
     with ctx.cd(REPO_ROOT):
         with ctx.status("Computing version from SCM"):
-            version_text = ctx.run(
-                "uvx --with uv-dynamic-versioning hatchling version",
-                hide=not ctx.config.run.echo,
-            ).stdout.strip()
+            result = cast(
+                Result,
+                ctx.run(
+                    "uvx --with uv-dynamic-versioning hatchling version",
+                    hide=not ctx.config.run.echo,
+                ),
+            )
+            version_text = result.stdout.strip()
     return version_text + _uv_tool_summary()
 
 
@@ -74,10 +76,14 @@ def build(
         if output:
             args = f"{args} -d {output}"
 
-        return ctx.run(
-            f"uvx --with uv-dynamic-versioning hatchling build {args}",
-            hide=not ctx.config.run.echo,
-        ).stderr.strip()
+        result = cast(
+            Result,
+            ctx.run(
+                f"uvx --with uv-dynamic-versioning hatchling build {args}",
+                hide=not ctx.config.run.echo,
+            ),
+        )
+        return result.stderr.strip()
 
 
 @task()
@@ -91,7 +97,10 @@ def clean(ctx: Context):
 def show_package_files(ctx: Context, file_type="whl"):
     """Shows the contents of the latest package"""
     with ctx.cd(REPO_ROOT / "dist"):
-        ls = ctx.run(f"ls -t *.{file_type}", warn=True, echo=ctx.config.run.echo)
+        ls = cast(
+            Result,
+            ctx.run(f"ls -t *.{file_type}", warn=True, echo=ctx.config.run.echo),
+        )
         if not ls.ok:
             ctx.rich_exit(
                 f"Couldn't find any package files of type [red]{file_type}[/red]"
@@ -144,17 +153,19 @@ def test(
             else:
                 debug("Preview with cat")
                 preview_cmd = r"cat {}"
-            test_to_run = ctx.run(
-                f"""
-                find ./tests/ -name 'test_*.py' | fzf --preview '{preview_cmd}'
-                """
-            ).stdout.strip()
+            result = cast(
+                Result,
+                ctx.run(
+                    f"find ./tests/ -name 'test_*.py' | fzf --preview '{preview_cmd}'"
+                ),
+            )
+            test_to_run = result.stdout.strip()
             if not test_to_run:
                 ctx.rich_exit("No tests selected 😭")
             else:
                 args = f"{args} {test_to_run}"
 
-        run = ctx.run(f"uv run pytest {args}", pty=True, warn=True)
+        run = cast(Result, ctx.run(f"uv run pytest {args}", pty=True, warn=True))
         if html:
             ctx.run("test -f report.html && open report.html")
         if not run.ok:
@@ -173,19 +184,20 @@ def release(ctx: Context, skip_sync: bool = False) -> None:
             ctx.run("git fetch --tags")
 
     with ctx.status("Getting existing tags 👀 "):
-        git_status = ctx.run(
-            "git status --porcelain ", warn=True, hide=not ctx.config.run.echo
+        git_status = cast(
+            Result,
+            ctx.run("git status --porcelain ", warn=True, hide=not ctx.config.run.echo),
         )
     if git_status.stdout:
         sys.exit(f"The repo has changes: \n{git_status.stdout}")
-    tags = [
-        tag.strip("v")
-        for tag in ctx.run(
-            # "git tag --sort=-creatordate",
+    tag_list = cast(
+        Result,
+        ctx.run(
             "git tag --sort=-creatordate | sed -e 's/^v//g' | sort -r",
             hide=not ctx.config.run.echo,
-        ).stdout.splitlines()
-    ]
+        ),
+    )
+    tags = [tag.strip("v") for tag in tag_list.stdout.splitlines()]
 
     def compare(dotted_version: str) -> tuple[int, int, int]:
         major, minor, patch, *_ = dotted_version.split(".")
@@ -217,7 +229,7 @@ def release(ctx: Context, skip_sync: bool = False) -> None:
     ctx.print("[blue]Pushing tag...[/blue]")
     ctx.print("[bold]OK[/bold]")
     clean(ctx)
-    build(ctx, target_="wheel")
+    build(ctx, target_="wheel")  # ty: ignore[invalid-argument-type]
 
     ctx.print("Creating the release on github")
 
@@ -275,10 +287,10 @@ def run_in_container(  # pylint: disable=too-many-locals
     command: Annotated[str, "The command to run, e.g. bash"] = "intk -l",
     rm: Annotated[bool, "Delete container at exit"] = True,
     interactive: Annotated[bool, "Run interactively"] = True,
-    volumes: Annotated[list[str], "Extra list of volumes"] = [],  # pyright: ignore[reportCallInDefaultInitializer]
+    volumes: Annotated[list[str], "Extra list of volumes"] = [],
     tty: bool = True,
     workdir: Annotated[str, "Working directory"] = "/foo",
-    with_: Annotated[list[str], "Extra packages to install with uv"] = [],  # pyright: ignore[reportCallInDefaultInitializer]
+    with_: Annotated[list[str], "Extra packages to install with uv"] = [],
 ):
     """
     Runs [green]invoke-toolkit[/green] in a container.
@@ -353,32 +365,34 @@ def venv(ctx: Context, clear: bool = False) -> None:
 
 
 @task()
-def type_check(ctx: Context, all_files=False):
-    """
-    Performs type checks, [bold]not yet included in pre-commit[/bold]
-    """
-    args = ""
+def type_check(ctx: Context, all_files: bool = False) -> None:
+    """Run ty on staged Python files, or on the project with --all-files."""
+    paths = []
     if not all_files:
-        # get staged files
-        staged_files = ctx.run("git diff --name-only --cached").stdout.splitlines()
-
-        args = f"{args} {' '.join(staged_files)}"
-    args = ""
-    ctx.run(
-        f"""
-        uv run --with pyrefly pyrefly check {args}
-        """,
-        pty=True,  # Colors 🎨
-    )
+        staged = subprocess.check_output(
+            ["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"],
+            text=True,
+            cwd=REPO_ROOT,
+        )
+        paths = [
+            path
+            for path in staged.split("\0")
+            if path.endswith((".py", ".pyi"))
+            and not path.startswith("tests/original_invoke/")
+        ]
+    command = ["uv", "run", "--locked", "--group", "ci", "ty", "check", "--"]
+    with ctx.cd(REPO_ROOT):
+        ctx.run(shlex.join(command + paths), pty=True)
 
 
 @task()
 def plugin_clean(ctx: Context):
     """Cleans up packages used as plugins"""
     with ctx.cd(REPO_ROOT):
-        packages: list[dict[str, str]] = json.loads(
-            ctx.run("uv pip list --format json", hide=not ctx.config.run.echo).stdout
+        result = cast(
+            Result, ctx.run("uv pip list --format json", hide=not ctx.config.run.echo)
         )
+        packages: list[dict[str, str]] = json.loads(result.stdout)
         editables = [
             package_info
             for package_info in packages

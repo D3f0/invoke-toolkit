@@ -5,16 +5,15 @@ import hashlib
 import importlib.util
 import pkgutil
 import sys
-from collections.abc import Callable
 from logging import getLogger
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, overload
+from typing import TYPE_CHECKING, Any, cast, overload
 
 try:
-    from typing import override  # type: ignore[attr-defined]
+    from typing import override  # ty: ignore[missing-module-member]
 except ImportError:
-    from typing_extensions import override  # type: ignore[import-not-found]
+    from typing_extensions import override
 
 from invoke.collection import Collection
 from invoke.tasks import Task
@@ -68,7 +67,7 @@ def import_submodules(package_name: str) -> dict[str, ModuleType]:
 def clean_collection(collection: "ToolkitCollection") -> None:
     """Removes tasks that are imported from other modules or start with underscores"""
 
-    def user_facing_task(name: str, task: "Task[Any]") -> bool:  # type: ignore[valid-type]
+    def user_facing_task(name: str, task: "Task[Any]") -> bool:
         if name.startswith("_"):
             debug(f"Not adding task {name=} because it starts with _")
             return False
@@ -96,20 +95,22 @@ class ToolkitCollection(Collection):
     _config_schema: "type[ConfigSchema] | None" = None
 
     @overload
-    def __init__(self, **kwargs) -> None: ...
+    def __init__(
+        self, *args: "Task[Any] | Collection | ModuleType", **kwargs: Any
+    ) -> None: ...
 
     @overload
     def __init__(
         self,
         name: str,
-        *args: "Task[Any] | ToolkitTask | Collection | ToolkitCollection",  # type: ignore[valid-type]
-        **kwargs,
+        *args: "Task[Any] | Collection | ModuleType",
+        **kwargs: Any,
     ) -> None: ...
 
     def __init__(
         self,
-        *args: "str | Task[Any] | ToolkitTask | Collection",
-        **kwargs,  # type: ignore[valid-type]
+        *args: "str | Task[Any] | Collection | ModuleType",
+        **kwargs: Any,
     ) -> None:
         debug(f"Instantiating collection with {args=} and {kwargs=}")
         super().__init__(*args, **kwargs)
@@ -117,18 +118,17 @@ class ToolkitCollection(Collection):
     @override
     def _add_object(
         self,
-        obj: "Task[Any] | ToolkitTask | Collection | ModuleType",  # type: ignore[valid-type]
+        obj: "Task[Any] | ToolkitTask | Collection | ModuleType",
         name: str | None = None,
     ) -> None:
-        method: Callable[..., None]
         if isinstance(obj, (Task, ToolkitTask)):
-            method = self.add_task
+            self.add_task(obj, name=name)
         elif isinstance(obj, (ToolkitCollection, Collection, ModuleType)):
-            method = self.add_collection
+            # Invoke accepts modules here and converts them to collections.
+            self.add_collection(cast(Collection, obj), name=name)
         else:
             msg = f"No idea how to insert {type(obj)!r}!"
             raise TypeError(msg)
-        method(obj, name=name)
 
     def add_collections_from_namespace(self, namespace: str):
         """Iterates over a namespace and imports the submodules"""
@@ -298,7 +298,7 @@ class ToolkitCollection(Collection):
 
     @override
     # pylint: disable=arguments-renamed
-    def configure(
+    def configure(  # ty: ignore[incompatible-attribute-override]
         self,
         mapping: dict[str, Any] | None = None,
         *,
@@ -374,7 +374,7 @@ class ToolkitCollection(Collection):
         cls,
         module: ModuleType,
         name: str | None = None,
-        config: dict[str, Any] | None = None,  # type: ignore[valid-type]
+        config: dict[str, Any] | None = None,
         loaded_from: str | None = None,
         auto_dash_names: bool | None = None,
     ) -> "ToolkitCollection":
@@ -399,7 +399,7 @@ class ToolkitCollection(Collection):
             raise ValueError("into parameter is a not a Collection")
         ns = into
 
-        global_config: dict[str, Any] = {}  # type: ignore[valid-type]
+        global_config: dict[str, Any] = {}
         for name, module in import_submodules(package_path).items():
             # Look for schema class on the module
             schema = getattr(module, "config_schema", None)
@@ -438,7 +438,7 @@ class ToolkitCollection(Collection):
     @override
     def add_task(
         self,
-        task: "Task[Any] | ToolkitTask",  # type: ignore[valid-type]
+        task: "Task[Any] | ToolkitTask",
         name: str | None = None,
         aliases: tuple[str, ...] | None = None,
         default: bool | None = None,

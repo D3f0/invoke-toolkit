@@ -294,7 +294,7 @@ class TestConfigSetValidation:
         with pytest.raises(SystemExit) as exc_info:
             config_set(ctx, path="server.port", value='"not-a-number"')
 
-        assert exc_info.value.code == 1  # type: ignore[union-attr]
+        assert exc_info.value.code == 1
 
         # Check error messages were printed
         output = "\n".join(ctx.print_err_calls)
@@ -460,7 +460,7 @@ class TestConfigSchemaDecorator:
         class MyModuleConfig:  # pylint: disable=too-few-public-methods
             value: str = "test"
 
-        assert MyModuleConfig.__config_collection__ == "mymodule"  # type: ignore[attr-defined]  # pylint: disable=no-member
+        assert MyModuleConfig.__config_collection__ == "mymodule"  # ty: ignore[missing-attribute]  # pylint: disable=no-member
         assert get_schema("mymodule") is MyModuleConfig
 
     def test_decorator_with_collection_name(self):
@@ -470,7 +470,7 @@ class TestConfigSchemaDecorator:
         class SomeConfig:  # pylint: disable=too-few-public-methods
             value: str = "test"
 
-        assert SomeConfig.__config_collection__ == "custom-name"  # type: ignore[attr-defined]  # pylint: disable=no-member
+        assert SomeConfig.__config_collection__ == "custom-name"  # ty: ignore[missing-attribute]  # pylint: disable=no-member
         assert get_schema("custom-name") is SomeConfig
 
     def test_decorator_with_description(self):
@@ -480,7 +480,7 @@ class TestConfigSchemaDecorator:
         class DescribedConfig:  # pylint: disable=too-few-public-methods
             value: str = "test"
 
-        assert DescribedConfig.__config_description__ == "My description"  # type: ignore[attr-defined]  # pylint: disable=no-member
+        assert DescribedConfig.__config_description__ == "My description"  # ty: ignore[missing-attribute]  # pylint: disable=no-member
 
     def test_decorator_applies_attrs_define(self):
         """Decorator applies @attrs.define automatically."""
@@ -509,7 +509,7 @@ class TestConfigSchemaDecorator:
         class EmptyParensConfig:  # pylint: disable=too-few-public-methods
             value: str = "test"
 
-        assert EmptyParensConfig.__config_collection__ == "emptyparens"  # type: ignore[attr-defined]  # pylint: disable=no-member
+        assert EmptyParensConfig.__config_collection__ == "emptyparens"  # ty: ignore[missing-attribute]  # pylint: disable=no-member
         assert get_schema("emptyparens") is EmptyParensConfig
 
     def test_decorator_from_dict_to_dict(self):
@@ -521,7 +521,7 @@ class TestConfigSchemaDecorator:
             port: int = 8080
 
         # Test from_dict
-        instance = SerializableConfig.from_dict({"host": "remote", "port": 3000})  # type: ignore[attr-defined]  # pylint: disable=no-member
+        instance = SerializableConfig.from_dict({"host": "remote", "port": 3000})  # ty: ignore[missing-attribute]  # pylint: disable=no-member
         assert instance.host == "remote"
         assert instance.port == 3000
 

@@ -99,7 +99,7 @@ def test_completion_status_shows_all_shells():
 
     with patch.dict(os.environ, {"SHELL": "/bin/bash"}):
         # Call the underlying function, not the decorated task
-        completion_status.body(ctx)  # type: ignore[attr-defined]
+        completion_status.body(ctx)
 
     # Should have called print multiple times (header + 3 shells)
     assert ctx.console.print.call_count >= 4

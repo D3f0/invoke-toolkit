@@ -1,6 +1,3 @@
-# pyright: reportAny=false
-
-
 import inspect
 from types import ModuleType
 from typing import Any

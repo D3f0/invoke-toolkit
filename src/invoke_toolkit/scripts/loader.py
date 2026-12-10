@@ -93,7 +93,7 @@ def script(
     # Create custom config class with the specified prefix if provided
     if config_prefix:
 
-        class CustomConfig(ToolkitConfig):  # type: ignore[misc]
+        class CustomConfig(ToolkitConfig):
             prefix = config_prefix
 
         p = ToolkitProgram(namespace=c, config_class=CustomConfig)

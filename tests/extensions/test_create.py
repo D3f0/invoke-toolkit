@@ -7,6 +7,7 @@ from textwrap import dedent
 from unittest.mock import patch
 
 import pytest
+from invoke.runners import Result
 
 from invoke_toolkit import Context
 from invoke_toolkit.context.context import ToolkitContext
@@ -490,7 +491,9 @@ def test_script_pep723_and_shebang_compliance(
     _verify_invoke_toolkit_version(lines)
     _verify_script_code(script_content)
 
-    result = ctx.run(f"uv run {script_path} hello-world", warn=True)
+    result = typing.cast(
+        Result, ctx.run(f"uv run {script_path} hello-world", warn=True)
+    )
     assert result.ok, (
         f"Script execution failed. Return code: {result.return_code}. "
         f"Output: {result.stdout}"

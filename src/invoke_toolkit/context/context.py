@@ -10,10 +10,11 @@ from typing import (
     Any,
     Literal,
     NoReturn,
+    cast,
     TypeVar,
     overload,
 )
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Generator
 
 import setproctitle
 from invoke.context import Context
@@ -44,7 +45,7 @@ class ToolkitContext(Context):
     _console: "Console"
 
     # Override cd with proper type annotation to fix PathLike[Unknown] issue
-    cd: Callable[[PathLike[str] | str], _GeneratorContextManager[None, None, None]]
+    cd: Callable[[PathLike[str] | str], _GeneratorContextManager[None, None, None]]  # ty: ignore[incompatible-attribute-override]
 
     def __init__(
         self, config: ToolkitConfig | None = None, remainder: str = ""
@@ -71,7 +72,7 @@ class ToolkitContext(Context):
         """A console instance to do rich output"""
         return get_console()
 
-    def run(self, command: str, **kwargs: Any) -> Result | Awaitable[Result]:
+    def run(self, command: str, **kwargs: Any) -> Result | Awaitable[Result]:  # ty: ignore[incompatible-method-override]
         """Run a command or return an awaitable when called by an async task."""
         if in_async_task_context() and not kwargs.get("asynchronous", False):
             return self.run_async(command, **kwargs)
@@ -158,7 +159,7 @@ class ToolkitContext(Context):
         self,
         streams: str | dict[str, list[str]],
         patterns: list[str] | None = None,
-    ) -> Iterator[None]:
+    ) -> Generator[None, None, None]:
         """
         This context manager will make the desired streams (out, err) replace
         environment values with their environment name.
@@ -222,18 +223,14 @@ class ToolkitContext(Context):
                 self.rich_exit(f"redactbing of invalid stream: {' '.join(invalid)}")
             stream_dict_to_apply = streams
         for stream_name, pattern_list in stream_dict_to_apply.items():
-            console = get_console(
-                stream_name  # type: ignore
-            )
+            console = get_console(cast(Literal["out", "err"], stream_name))
             if console.secret_patterns:
                 stream_dict_backup[stream_name] = console.secret_patterns
                 debug(f"Backing up {stream_name=} {console.secret_patterns=}")
             console.secret_patterns = pattern_list
         yield
         for stream_name, pattern_list in stream_dict_backup.items():
-            console = get_console(
-                stream_name  # type: ignore
-            )
+            console = get_console(cast(Literal["out", "err"], stream_name))
             debug(f"restoring {stream_name=} {pattern_list=}")
             console.secret_patterns = pattern_list
 
@@ -280,7 +277,7 @@ class ToolkitContext(Context):
             return schema_cls()
 
     @contextmanager
-    def proctitle(self, title: str) -> Iterator[None]:
+    def proctitle(self, title: str) -> Generator[None, None, None]:
         """
         Context manager to temporarily set the process title.
 
@@ -334,7 +331,7 @@ class ToolkitContext(Context):
     def get_config_value(
         self,
         path: str,
-        default: T = ...,  # type: ignore[assignment]
+        default: T = ...,
         exit_message: None = None,
         exit_code: None = None,
         required: bool = False,

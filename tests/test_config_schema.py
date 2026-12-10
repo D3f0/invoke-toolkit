@@ -121,7 +121,7 @@ class TestToolkitConfigIntegration:
         config = ToolkitConfig(overrides={"x": 1})
 
         with pytest.raises(TypeError, match="ConfigSchema subclass"):
-            config.as_schema(dict)
+            config.as_schema(dict)  # ty: ignore[invalid-argument-type]
 
     def test_nested_config_roundtrip(self):
         """Test full roundtrip with nested config."""

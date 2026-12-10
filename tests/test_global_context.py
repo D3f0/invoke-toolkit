@@ -1,6 +1,7 @@
 """Tests for the global_context singleton functionality"""
 
 import pytest
+from invoke.runners import Result
 
 import invoke_toolkit
 from invoke_toolkit import Context, global_context, run
@@ -132,7 +133,7 @@ def test_global_context_can_run_commands():
     """Test that global context can run commands directly"""
     context = global_context()
     result = context.run("echo 'direct context call'", hide=True)
-    assert result is not None
+    assert isinstance(result, Result)
     assert "direct context call" in result.stdout
 
 

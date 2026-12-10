@@ -593,7 +593,7 @@ def _materialize_field_arguments(
             field, fallback_annotation = current, parameter.annotation
         else:
             continue
-        resolved_field = cast(_Field, field)
+        resolved_field = field
         if resolved_field.required:
             raise TypeError(f"Missing required task argument: '{name}'")
         field_values[name] = _field_context_value(context, name, resolved_field)
@@ -1052,22 +1052,22 @@ def task(  # pylint: disable=too-many-arguments,too-many-branches
 
             field_wrapper = sync_field_wrapper
 
-        field_wrapper.__signature__ = inspect.signature(f)  # type: ignore[attr-defined]
+        field_wrapper.__signature__ = inspect.signature(f)  # ty: ignore[invalid-assignment]
         task_decorated = invoke_task(field_wrapper, klass=klass, **task_kwargs)
 
-        task_decorated._field_definitions = {}  # type: ignore[attr-defined]
+        task_decorated._field_definitions = {}  # ty: ignore[missing-attribute]
         for parameter in inspect.signature(f).parameters.values():
             if is_field(parameter.default):
-                task_decorated._field_definitions[parameter.name] = (  # type: ignore[attr-defined]
+                task_decorated._field_definitions[parameter.name] = (  # ty: ignore[missing-attribute]
                     parameter.default,
                     parameter.annotation,
                 )
         # Store reference to original function
-        task_decorated.__wrapped__ = f  # type: ignore[attr-defined]
+        task_decorated.__wrapped__ = f  # ty: ignore[missing-attribute]
         # Store completion callbacks for use in completion system
-        task_decorated._completion_callbacks = completion_callbacks  # pylint: disable=protected-access  # type: ignore[attr-defined]
+        task_decorated._completion_callbacks = completion_callbacks  # pylint: disable=protected-access  # ty: ignore[missing-attribute]
         # Store file completion markers for use in completion system
-        task_decorated._file_completion_markers = file_completion_markers  # pylint: disable=protected-access  # type: ignore[attr-defined]
+        task_decorated._file_completion_markers = file_completion_markers  # pylint: disable=protected-access  # ty: ignore[missing-attribute]
 
         return cast(ToolkitTask[P, R], task_decorated)
 

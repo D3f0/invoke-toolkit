@@ -2,8 +2,6 @@
 Test that the --disable-status CLI flag works correctly.
 """
 
-from typing import cast
-
 import pytest
 
 from invoke_toolkit import Context, task
@@ -79,7 +77,7 @@ def test_disable_status_with_sys_exit(suppress_stderr_logging):
     # This should raise SystemExit(0)
     with pytest.raises(SystemExit) as exc_info:
         p.run(["", "--disable-status", "task-with-exit"], exit=False)
-    assert cast(SystemExit, exc_info.value).code == 0
+    assert exc_info.value.code == 0
 
 
 def test_disable_status_persists_across_calls(capsys, suppress_stderr_logging):

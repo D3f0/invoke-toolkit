@@ -71,7 +71,7 @@ class SecretRedactorConsole(Console):
                 self._compiled_patterns.append(re.compile(pattern))
             except re.error:
                 # Not a regex, treat as fnmatch pattern
-                self._compiled_patterns.append(pattern)  # type: ignore[arg-type]
+                self._compiled_patterns.append(pattern)
 
         # Build secret map: key -> value
         self._build_secret_map()
@@ -207,13 +207,7 @@ class ConsoleManager:  # pylint: disable=too-few-public-methods
         if stream not in self._consoles:
             debug(f"Instantiating Console objects for {stream=}")
             # TODO: find a mechanism to extend this options, for example for capture
-            kwargs = {}
-            if stream in {"err", "log"}:
-                kwargs["stderr"] = True
-            elif stream == "out":
-                kwargs["stderr"] = False
-
-            self._consoles[stream] = SecretRedactorConsole(**kwargs)
+            self._consoles[stream] = SecretRedactorConsole(stderr=stream != "out")
         else:
             debug(
                 f"Providing exiting console for  {stream=} {self._consoles[stream]=} "

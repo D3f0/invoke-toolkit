@@ -29,5 +29,5 @@ def singleton(cls: type[T]) -> Callable[..., T]:
         """Reset the singleton instance"""
         instances.pop(cls, None)
 
-    get_instance.reset = reset
+    get_instance.reset = reset  # ty: ignore[missing-attribute]
     return get_instance

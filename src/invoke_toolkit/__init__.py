@@ -1,7 +1,5 @@
 """Package namespace imports"""
 
-# pyright: reportPrivateUsage=false, reportUnusedImport=false, reportMissingTypeStubs=false, reportPrivateImportUsage=false, reportAny=false
-
 import sys
 from importlib import metadata
 from typing import Any
@@ -182,7 +180,7 @@ def run(command: str, **kwargs: Any) -> "Result| None":
     > `~.Context.run` method, which in turn defaults to using a `.Local`
     > runner subclass for command execution.
     """
-    return global_context().run(command, **kwargs)
+    return global_context().run(command, **kwargs)  # ty: ignore[invalid-explicit-return]
 
 
 def sudo(command: str, **kwargs: Any) -> Result | None:

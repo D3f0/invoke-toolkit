@@ -32,7 +32,7 @@ def get_calling_file_path(find_call_text: str) -> str | None:
     frame = None
     found = False
     for i, frame in index_frame_dict.items():
-        if any(find_call_text in line for line in frame.code_context):
+        if any(find_call_text in line for line in frame.code_context):  # ty: ignore[not-iterable]
             debug(f"Found '{find_call_text}' in {frame}, call offset {i + 2}")
             found = True
             break

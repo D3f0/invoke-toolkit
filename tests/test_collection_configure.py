@@ -86,7 +86,7 @@ class TestCollectionConfigureSchema:
         """Invalid schema raises TypeError."""
         ns = ToolkitCollection("test")
         with pytest.raises(TypeError, match="ConfigSchema"):
-            ns.configure(schema={"not": "a schema"})  # type: ignore[arg-type]
+            ns.configure(schema={"not": "a schema"})  # ty: ignore[invalid-argument-type]
 
     def test_configure_stores_schema_class(self):
         """Schema class is stored for later validation."""

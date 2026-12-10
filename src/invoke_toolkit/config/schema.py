@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, TypeVar, overload
+from typing import Any, TypeVar, cast, overload
 from collections.abc import Callable
 
 import attrs
 import cattrs
 
 T = TypeVar("T", bound="ConfigSchema")
+_SchemaClass = TypeVar("_SchemaClass", bound=type)
 
 # Converter with common config type hooks
 _converter = cattrs.Converter()
@@ -92,7 +93,7 @@ class ConfigSchema:
 
 
 @overload
-def config_schema(cls_or_collection: type) -> type: ...
+def config_schema(cls_or_collection: _SchemaClass) -> _SchemaClass: ...
 
 
 @overload
@@ -100,14 +101,14 @@ def config_schema(
     cls_or_collection: str | None = None,
     *,
     description: str | None = None,
-) -> Callable[[type], type]: ...
+) -> Callable[[_SchemaClass], _SchemaClass]: ...
 
 
 def config_schema(
     cls_or_collection: type | str | None = None,
     *,
     description: str | None = None,
-) -> type | Callable[[type], type]:
+) -> type | Callable[[_SchemaClass], _SchemaClass]:
     """Decorator to define a config schema for a collection.
 
     Can be used with or without arguments:
@@ -144,7 +145,7 @@ def config_schema(
     # Import here to avoid circular imports - registry imports schema
     from invoke_toolkit.config.registry import register_schema  # pylint: disable=import-outside-toplevel
 
-    def decorator(cls: type) -> type:
+    def decorator(cls: _SchemaClass) -> _SchemaClass:
         # Determine collection name
         if isinstance(cls_or_collection, str):
             collection_name = cls_or_collection
@@ -157,25 +158,25 @@ def config_schema(
 
         # Apply attrs.define if not already an attrs class
         if not attrs.has(cls):
-            cls = attrs.define(cls)  # type: ignore[assignment]
+            cls = cast(_SchemaClass, attrs.define(cls))
 
         # Add ConfigSchema methods if not already a subclass
         if not issubclass(cls, ConfigSchema):
-            cls.from_dict = classmethod(  # type: ignore[attr-defined]
+            cls.from_dict = classmethod(  # ty: ignore[invalid-assignment]
                 lambda c, data: _converter.structure(data, c)
             )
             # Lambda is required: binds self as an instance method, then passes to unstructure
-            cls.to_dict = lambda self: _converter.unstructure(self)  # type: ignore[attr-defined]  # pylint: disable=unnecessary-lambda
-            cls.get_converter = classmethod(lambda c: _converter)  # type: ignore[attr-defined]
+            cls.to_dict = lambda self: _converter.unstructure(self)  # ty: ignore[invalid-assignment]  # pylint: disable=unnecessary-lambda
+            cls.get_converter = classmethod(lambda c: _converter)  # ty: ignore[invalid-assignment]
 
         # Set metadata
-        cls.__config_collection__ = collection_name  # type: ignore[attr-defined]
-        cls.__config_description__ = description or cls.__doc__  # type: ignore[attr-defined]
+        cls.__config_collection__ = collection_name  # ty: ignore[invalid-assignment]
+        cls.__config_description__ = description or cls.__doc__  # ty: ignore[invalid-assignment]
 
         # Register in global registry
-        register_schema(collection_name, cls)  # type: ignore[arg-type]
+        register_schema(collection_name, cls)  # ty: ignore[invalid-argument-type]
 
-        return cls
+        return cast(_SchemaClass, cls)
 
     # Handle @config_schema vs @config_schema() vs @config_schema("name")
     if cls_or_collection is None:

@@ -103,11 +103,10 @@ Source = "https://github.com/D3f0/invoke-toolkit"
 
 
 [tool.hatch.envs.types]
-extra-dependencies = [
-  "mypy>=1.0.0",
-]
+installer = "uv"
+dependency-groups = ["test", "ci"]
 [tool.hatch.envs.types.scripts]
-check = "mypy --install-types --non-interactive {args:src/invoke_toolkit tests}"
+check = "ty check {args}"
 
 [tool.coverage.run]
 source_pkgs = ["invoke_toolkit", "tests"]
@@ -167,9 +166,10 @@ ci = [
     "nox>=2025.10.16",
 ]
 typing = [
-    "pyright>=1.1.404",
+    "ty==1.0.0",
 ]
 test = [
+    { include-group = "typing" },
     "copier>=9.16.0",
     "diskcache>=5.6.0",
     "pexpect>=4.9.0",
@@ -180,7 +180,6 @@ test = [
 ]
 dev = [
     { include-group = "test" },
-    { include-group = "typing" },
     "hunter>=3.7.0",
     "pdbpp>=0.11.7",
     "pre-commit>=4.3.0",
@@ -189,7 +188,6 @@ dev = [
     "pylint-per-file-ignores>=1.0.0",
     "pytest-picked>=0.5.1",
     "pytest-sugar>=1.1.1",
-    "ty>=0.0.1a25",
 ]
 doc = [
     "zensical==0.0.73",
@@ -277,9 +275,10 @@ testpaths = ["tests"]
 addopts = "--cov=invoke_toolkit --cov=tests --html=report.html --self-contained-html"
 filterwarnings = []
 
-[tool.pyright]
-reportUnusedCallResult = false
-pythonVersion = "3.10"
+[tool.ty.environment]
+python-version = "3.10"
 
 [tool.ty.src]
+include = ["src/", "tests/", "tasks.py", "noxfile.py"]
+respect-ignore-files = false
 exclude = ["tests/original_invoke/"]

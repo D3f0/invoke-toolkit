@@ -1,8 +1,11 @@
 """Regression tests for async API edge cases."""
 
 import asyncio
+from collections.abc import Awaitable
+from typing import cast
 
 import pytest
+from invoke.runners import Result
 
 from invoke_toolkit import Context, task
 from invoke_toolkit.collections import ToolkitCollection
@@ -13,7 +16,7 @@ from invoke_toolkit.testing import TestingToolkitProgram
 def test_async_task_honors_cli_echo_config(capsys):
     @task()
     async def command(ctx: Context):
-        result = await ctx.run("printf configured", hide=True)
+        result = await cast(Awaitable[Result], ctx.run("printf configured", hide=True))
         ctx.print(result.stdout)
 
     program = TestingToolkitProgram(namespace=ToolkitCollection(command))

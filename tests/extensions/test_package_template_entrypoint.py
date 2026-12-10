@@ -10,8 +10,10 @@ This test validates the workflow:
 
 from pathlib import Path
 from textwrap import dedent
+from typing import cast
 
 import pytest
+from invoke.runners import Result
 from tomlkit import TOMLDocument, parse
 
 from invoke_toolkit import Context
@@ -43,11 +45,14 @@ def test_create_package_via_intk_command(
 
     # Create package from template
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package "
-            f"--name invoke-toolkit-pkg1 "
-            f"--location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package "
+                f"--name invoke-toolkit-pkg1 "
+                f"--location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -84,9 +89,12 @@ def test_package_entry_point_configuration(
 
     # Create package
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name my-test-package --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name my-test-package --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -131,9 +139,12 @@ def test_generated_collection_module_structure(
     package_name = "test-pkg"
 
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -184,9 +195,12 @@ def test_package_with_custom_collection_name(
     package_name = "my-custom-pkg"
 
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -233,9 +247,12 @@ def test_toolkit_machinery_over_invoke_errors(
 
     # Create package
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -265,10 +282,13 @@ def test_toolkit_machinery_over_invoke_errors(
 
     # Try to run the failing task via uv tool run
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv tool run --with {git_root} --with {pkg_dir} intk failing-task",
-            warn=True,
-            pty=False,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv tool run --with {git_root} --with {pkg_dir} intk failing-task",
+                warn=True,
+                pty=False,
+            ),
         )
 
     # The task should fail, but error should be handled by invoke-toolkit
@@ -297,9 +317,12 @@ def test_installed_package_discovery(
 
     # Create package
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -307,12 +330,12 @@ def test_installed_package_discovery(
 
     # Install package in development mode
     with ctx.cd(pkg_dir):
-        result = ctx.run("uv pip install -e .", warn=True)
+        result = cast(Result, ctx.run("uv pip install -e .", warn=True))
         assert result.ok, f"Failed to install package: {result.stderr}"
 
     # List tasks should now include the installed package collection
     with ctx.cd(system_tmp_path):
-        result = ctx.run("uv run intk -l", warn=True, pty=False)
+        result = cast(Result, ctx.run("uv run intk -l", warn=True, pty=False))
         assert result.ok, f"Failed to list tasks: {result.stderr}"
 
     # The installed collection should be discoverable
@@ -343,9 +366,12 @@ def test_create_package_with_short_name(
 
     # Create package with short name
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name test-pkg --ext-name {ext_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name test-pkg --ext-name {ext_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -385,10 +411,13 @@ def test_create_package_with_template_vars(ctx: Context, tmp_path: Path, git_roo
 
     # Create package with template variables (using existing copier variables)
     with ctx.cd(tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location} "
-            f"-t author_name={author_name}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location} "
+                f"-t author_name={author_name}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 
@@ -506,10 +535,13 @@ def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
     This validates that the safety check prevents overwriting files in a git repo.
     """
     # Try to create package in the git root (which is a git repository)
-    result = ctx.run(
-        f"uv run intk -x create.package --name test-pkg --location {git_root}",
-        warn=True,
-        pty=False,
+    result = cast(
+        Result,
+        ctx.run(
+            f"uv run intk -x create.package --name test-pkg --location {git_root}",
+            warn=True,
+            pty=False,
+        ),
     )
     assert not result.ok, "Should refuse to create package in git repo"
     assert not (Path(git_root) / "test-pkg").exists()
@@ -532,9 +564,12 @@ def test_create_package_uses_git_config(
 
     # Create package (git config should be auto-detected)
     with ctx.cd(system_tmp_path):
-        result = ctx.run(
-            f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
-            warn=True,
+        result = cast(
+            Result,
+            ctx.run(
+                f"uv run intk -x create.package --name {package_name} --location {pkg_location}",
+                warn=True,
+            ),
         )
         assert result.ok, f"Package creation failed: {result.stderr}"
 

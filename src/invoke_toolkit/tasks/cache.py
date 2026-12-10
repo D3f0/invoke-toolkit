@@ -14,7 +14,7 @@ import subprocess
 from dataclasses import dataclass, field
 from functools import wraps
 from pathlib import Path
-from typing import Any, Optional, TypeVar
+from typing import Any, Optional, TypeVar, cast
 from collections.abc import Callable
 
 import platformdirs
@@ -29,9 +29,9 @@ try:
 
     DISKCACHE_AVAILABLE = True
 except ImportError:
-    diskcache = None  # type: ignore[assignment]
-    AuthenticatedCache = None  # type: ignore[assignment,misc]
-    load_cache_key = None  # type: ignore[assignment]
+    diskcache = None
+    AuthenticatedCache = None
+    load_cache_key = None
     DISKCACHE_AVAILABLE = False
 
 
@@ -121,7 +121,7 @@ def make_cache_key(
 
 def get_cache(
     cache_dir: Path | None = None, *, size_limit: int | None = None
-) -> Optional["diskcache.Cache"]:
+) -> Optional["diskcache.Cache"]:  # ty: ignore[missing-union-attribute]
     """
     Get or create the diskcache Cache instance.
 
@@ -139,13 +139,13 @@ def get_cache(
 
     state_dir = Path(platformdirs.user_data_dir("invoke-toolkit")) / "cache-signing"
     try:
-        secret = load_cache_key(state_dir)
+        secret = load_cache_key(state_dir)  # ty: ignore[not-callable]
     except OSError as exc:
         debug(f"Cannot safely load cache signing key; caching disabled: {exc}")
         return None
     cache_dir.mkdir(parents=True, exist_ok=True)
     settings = {} if size_limit is None else {"size_limit": size_limit}
-    return AuthenticatedCache(str(cache_dir), secret, **settings)
+    return AuthenticatedCache(str(cache_dir), secret, **settings)  # ty: ignore[not-callable]
 
 
 def cached_task_wrapper(
@@ -194,7 +194,7 @@ def cached_task_wrapper(
             finally:
                 cache.close()
 
-        return async_wrapper  # type: ignore[return-value]
+        return cast(F, async_wrapper)
 
     @wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
@@ -218,7 +218,7 @@ def cached_task_wrapper(
         finally:
             cache.close()
 
-    return wrapper  # type: ignore[return-value]
+    return cast(F, wrapper)
 
 
 def parse_cache_config(
