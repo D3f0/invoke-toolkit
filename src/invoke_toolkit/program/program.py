@@ -6,6 +6,12 @@ It allows three classes to be parametrized: Loader, Config and Executor
 
 __all__ = ["ToolkitProgram"]
 
+# Leave logging setup and the plugin loader eager. These paths are opt-in.
+__lazy_modules__ = {
+    "invoke_toolkit.completion",
+    "invoke_toolkit.program.task_changes",
+}
+
 import ast
 import asyncio
 import inspect

@@ -15,6 +15,8 @@ uv tool install invoke-toolkit[full]
 
 The runtime requires **Python 3.10+**, **Invoke 3.0.3+** and **Rich 13+**. The Invoke 3 compatibility cutover is documented in [PR #114](https://github.com/D3f0/invoke-toolkit/pull/114). The documentation build toolchain separately needs Python 3.11+; it does not raise the library's runtime floor.
 
+CPython 3.15 runs the same package and uses [PEP 810 lazy imports](https://docs.python.org/3.15/reference/simple_stmts.html#compatibility-via-lazy-modules) to defer work that CLI startup and basic shell completion do not need. The Python 3.10 runtime floor is unchanged.
+
 These pages describe the source on current `main`. A previously installed PyPI release may not contain all recently merged changes. Check your installation with:
 
 ```sh

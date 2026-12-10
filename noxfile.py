@@ -5,7 +5,7 @@ import nox  # pylint: disable=import-error
 if TYPE_CHECKING:
     from nox.sessions import Session
 
-python_versions = ["3.11", "3.12", "3.13", "3.14"]
+python_versions = ["3.11", "3.12", "3.13", "3.14", "3.15"]
 
 
 @nox.session(python=python_versions, venv_backend="uv")

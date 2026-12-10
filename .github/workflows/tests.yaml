@@ -32,7 +32,7 @@ jobs:
         run: uv sync --locked --only-group ci
 
       - name: Run tests with nox
-        run: uv run --locked --only-group ci nox
+        run: uv run --locked --only-group ci nox --error-on-missing-interpreters
 
       - name: Check public API consumer typing
         run: uv run --locked --no-default-groups --group typing ty check tests/typecheck/public_api.py

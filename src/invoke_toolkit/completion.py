@@ -5,6 +5,9 @@ This module extends invoke's completion system to support completing
 argument values for Enum and Literal parameters.
 """
 
+# Only completion callbacks need a worker thread.
+__lazy_modules__ = {"concurrent.futures"}
+
 import glob
 import os
 import re
