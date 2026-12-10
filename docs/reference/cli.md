@@ -8,7 +8,7 @@ intk --help hello
 intk hello --name Ada
 ```
 
-For a [PEP 723 task script](../pep723/index.md), replace `intk` with `uv run tasks.py`.
+For a [standalone PEP 723 task script](../pep723/index.md#run-a-standalone-task-file-with-intk), use `intk --uv-script FILE` or run `uv run --script FILE` directly.
 
 ## Discovery and listing
 
@@ -23,6 +23,7 @@ For a [PEP 723 task script](../pep723/index.md), replace `intk` with `uv run tas
 | `--search-root`, `-r` | Root directory for task-file discovery |
 | `--collection`, `-c` | Select a task module instead of the default `tasks` |
 | `--internal-col`, `-x` | Include Toolkit's built-in collections |
+| `--uv-script FILE` | As the first option, run a standalone PEP 723 task file in its uv environment instead of loading a collection |
 
 ```console
 intk --list --list-format json

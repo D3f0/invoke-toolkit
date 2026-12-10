@@ -62,6 +62,48 @@ chmod +x portable_tasks.py
 
 uv must be on `PATH`. PEP 723 does not create a native binary or bundle a Python interpreter into the file.
 
+## Run a standalone task file with intk
+
+Put `--uv-script FILE` first to run a standalone task file through the installed
+`intk` entry point. For example, save the sample above as `tasks.py`:
+
+```sh
+intk --uv-script tasks.py --list --list-format json
+intk --uv-script tasks.py --help hello
+intk --uv-script tasks.py hello --name Ada
+```
+
+This is an explicit choice, even if the dependencies are already available
+in the host environment. `intk` checks the inline `# /// script` block and
+looks for a direct call to Toolkit's `script()` at module scope or under a
+`__main__` guard, without importing the file. A collection with metadata but
+no standalone entry point is not runnable in this mode; add the guarded call
+shown above or use ordinary collection loading in a prepared environment.
+
+Toolkit passes the remaining arguments to `uv run --script` unchanged and
+keeps the caller's working directory, standard streams, and the command's exit
+status. uv selects the Python interpreter, resolves script dependencies
+independently of the surrounding project, and uses the adjacent script lockfile
+when present. Declare `invoke-toolkit` alongside the script's other dependencies.
+The installed `intk` environment is not updated.
+
+Relative `FILE` paths are interpreted from the caller's working directory. You
+can select `automation/tasks.py` from another directory, but project config
+still comes from the **working directory**, not from `automation/`. This mode
+runs `script()`, not the collection loader: `--collection` and `--search-root`
+do not select the script, and `local_tasks.py` and installed collection plugins
+are not automatically discovered. Without `--uv-script`, `intk` still loads
+collections as before. Shell completion never starts uv; a completion request
+with `--uv-script` selected returns no candidates.
+
+If uv cannot resolve the dependencies, read its resolver diagnostic and check
+the script metadata, Python constraint, and package sources. A Python import
+error after resolution comes from the script: check for undeclared imports or
+bugs in its imports. Toolkit does not infer packages, retry in the host, or
+recursively delegate. Use this mode only with trusted files and dependencies:
+even listing tasks can install dependencies and execute top-level code, with
+the caller's permissions.
+
 ## Keep the dependency contract in the file
 
 The metadata block contains TOML in comments. `dependencies` is required, even when empty, and `requires-python` lets uv choose a compatible interpreter. uv can manage Python downloads according to its own configuration.
