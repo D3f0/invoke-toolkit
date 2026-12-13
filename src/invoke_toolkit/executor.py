@@ -2,6 +2,9 @@
 Custom executor class to for Syntax highlighted output
 """
 
+# Field cleanup is only needed once task execution begins.
+__lazy_modules__ = {"invoke_toolkit.field_resolvers"}
+
 import inspect
 from collections.abc import Generator, Sequence
 from contextlib import ExitStack, closing, nullcontext

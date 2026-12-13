@@ -13,7 +13,7 @@ uv run intk --list
 
 Use `intk` explicitly. Toolkit also installs `inv` and `invoke-toolkit` entry points, while upstream Invoke installs its own `inv`; avoid assuming a bare `inv` comes from the package you intended.
 
-The current library requires Python 3.10+ and Invoke 3.0.3+ ([PR #114](https://github.com/D3f0/invoke-toolkit/pull/114)). See [installation](installation.md) for released versus current-source workflows.
+The current library requires Python 3.11+ and Invoke 3.0.3+ ([Invoke 3 compatibility](https://github.com/D3f0/invoke-toolkit/pull/114)). See [installation](installation.md) for released versus current-source workflows.
 
 ## Adopt Toolkit imports
 

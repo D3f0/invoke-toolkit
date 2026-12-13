@@ -1,7 +1,7 @@
 """Shell integration tasks for installing shell completions."""
 
 import os
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from textwrap import dedent
 from typing import cast
@@ -11,7 +11,7 @@ from invoke.runners import Result
 from invoke_toolkit import Context, task
 
 
-class Shell(str, Enum):
+class Shell(StrEnum):
     """Supported shells for completion installation."""
 
     BASH = "bash"

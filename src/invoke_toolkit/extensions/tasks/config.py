@@ -18,7 +18,7 @@ completion function that can be:
 
 import ast
 import json
-from enum import Enum
+from enum import StrEnum
 from os.path import expanduser
 from pathlib import Path
 from typing import Annotated, Any
@@ -34,7 +34,7 @@ SAFE_TYPES = (str, int, float, bool, type(None), list, dict, tuple)
 _FILE_SUFFIXES = ("yaml", "yml", "json", "py")
 
 
-class ConfigLocation(str, Enum):
+class ConfigLocation(StrEnum):
     """Config file location options"""
 
     LOCAL = "local"

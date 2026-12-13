@@ -3,7 +3,7 @@ name = "invoke-toolkit"
 dynamic = ["version"]
 description = "Extended APIs for PyInvoke: composable task plugins, typed CLI args, Rich output, shell completion, and PEP 723 script support"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 keywords = [
   "invoke",
@@ -26,10 +26,11 @@ classifiers = [
   "Intended Audience :: Developers",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
   "Programming Language :: Python :: Implementation :: CPython",
   "Operating System :: POSIX",
   "Operating System :: Unix",
@@ -127,7 +128,7 @@ exclude_lines = [
 
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["tests/original_invoke"]
 
 [tool.ruff.lint]
@@ -192,13 +193,6 @@ dev = [
 doc = [
     "zensical==0.0.73",
 ]
-
-[tool.uv.dependency-groups]
-doc = { requires-python = ">=3.11" }
-dev = { requires-python = ">=3.11" }
-ci = { requires-python = ">=3.11" }
-test = { requires-python = ">=3.11" }
-typing = { requires-python = ">=3.11" }
 
 [tool.uv]
 constraint-dependencies = [
@@ -276,7 +270,7 @@ addopts = "--cov=invoke_toolkit --cov=tests --html=report.html --self-contained-
 filterwarnings = []
 
 [tool.ty.environment]
-python-version = "3.10"
+python-version = "3.11"
 
 [tool.ty.src]
 include = ["src/", "tests/", "tasks.py", "noxfile.py"]

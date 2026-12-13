@@ -9,13 +9,13 @@ Toolkit validates `Enum` and `Literal` choices and includes their values in task
 Keep Enum/Literal and completion `Annotated` annotations as runtime objects in the task module, as in these examples. Current extraction for those features inspects the function signature directly and does not universally resolve string annotations from `from __future__ import annotations`. Path and Field extraction have additional type-hint resolution, but that is not full parity for every annotation feature.
 
 ```python
-from enum import Enum
+from enum import StrEnum
 from typing import Annotated, Literal
 
 from invoke_toolkit import Context, task
 
 
-class Mode(str, Enum):
+class Mode(StrEnum):
     FAST = "fast"
     SAFE = "safe"
 

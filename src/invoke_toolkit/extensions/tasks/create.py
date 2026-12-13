@@ -437,16 +437,7 @@ def debug_entrypoints(
             entry_points as get_entry_points,
         )
 
-        eps = get_entry_points()
-
-        if hasattr(eps, "select"):
-            # Python 3.10+
-            group = eps.select(group=COLLECTION_ENTRY_POINT)
-        else:
-            # Python 3.9
-            group = list(eps.get(COLLECTION_ENTRY_POINT, []))  # pylint: disable=no-member
-
-        for ep in group:
+        for ep in get_entry_points(group=COLLECTION_ENTRY_POINT):
             entry_points_dict[ep.name] = {
                 "name": ep.name,
                 "value": ep.value,

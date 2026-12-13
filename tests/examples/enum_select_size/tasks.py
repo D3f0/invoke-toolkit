@@ -1,11 +1,11 @@
 """Tasks demonstrating enum parameter support."""
 
-from enum import Enum
+from enum import StrEnum
 
 from invoke_toolkit import Context, task
 
 
-class Size(str, Enum):
+class Size(StrEnum):
     """Size enumeration."""
 
     SMALL = "small"

@@ -136,7 +136,7 @@ async def run_async_command(  # pylint: disable=too-many-branches,too-many-local
             stdout, stderr = await communicate
         else:
             stdout, stderr = await asyncio.wait_for(communicate, timeout=timeout)
-    except asyncio.TimeoutError as exc:
+    except TimeoutError as exc:
         await _terminate_process(process)
         result = _result(command, shell, env, encoding, process, b"", b"", hide)
         raise CommandTimedOut(result, timeout=timeout) from exc
@@ -157,7 +157,7 @@ async def _terminate_process(process: async_subprocess.Process) -> None:
     process.terminate()
     try:
         await asyncio.wait_for(process.wait(), timeout=1)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         process.kill()
         await process.wait()
 

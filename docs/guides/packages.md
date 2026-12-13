@@ -6,7 +6,7 @@ Origins: initial package generation [#8](https://github.com/D3f0/invoke-toolkit/
 
 ## Prerequisites and creation
 
-Install the optional Copier extra in the environment whose `intk` will create packages. Use Python 3.11 or newer for generated packages; Toolkit's own runtime supports Python 3.10+, but the bundled generated template has a Python 3.11 minimum.
+Install the optional Copier extra in the environment whose `intk` will create packages. Toolkit and the bundled package templates require Python 3.11 or newer.
 
 ```bash
 python -m pip install 'invoke-toolkit[copier]'

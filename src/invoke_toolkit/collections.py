@@ -10,6 +10,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import TYPE_CHECKING, Any, cast, overload
 
+# typing.override was added in Python 3.12.
 try:
     from typing import override  # ty: ignore[missing-module-member]
 except ImportError:
