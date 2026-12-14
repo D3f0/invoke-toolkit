@@ -121,9 +121,10 @@ def _install_bash_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"{binary_name}.bash"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script bash", hide=True, warn=True
-    )
+    with ctx.status(f"Generating {binary_name} bash completion script"):
+        result = ctx.run(
+            f"{binary_name} --print-completion-script bash", hide=True, warn=True
+        )
     if result.failed:
         ctx.rich_exit("[red]Failed to get bash completion script[/]")
 
@@ -145,9 +146,10 @@ def _install_zsh_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"_{binary_name}"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script zsh", hide=True, warn=True
-    )
+    with ctx.status(f"Generating {binary_name} zsh completion script"):
+        result = ctx.run(
+            f"{binary_name} --print-completion-script zsh", hide=True, warn=True
+        )
     if result.failed:
         ctx.rich_exit("[red]Failed to get zsh completion script[/]")
 
@@ -168,9 +170,10 @@ def _install_fish_completion(ctx: Context, binary_name: str = "intk") -> Path:
     completion_file = completion_dir / f"{binary_name}.fish"
 
     # Get the completion script from invoke
-    result = ctx.run(
-        f"{binary_name} --print-completion-script fish", hide=True, warn=True
-    )
+    with ctx.status(f"Generating {binary_name} fish completion script"):
+        result = ctx.run(
+            f"{binary_name} --print-completion-script fish", hide=True, warn=True
+        )
     if result.failed:
         ctx.rich_exit("[red]Failed to get fish completion script[/]")
 

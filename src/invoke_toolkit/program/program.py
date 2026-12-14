@@ -9,10 +9,12 @@ __all__ = ["ToolkitProgram"]
 import ast
 import asyncio
 import inspect
+import io
 import os
 import re
 import sys
 from collections.abc import Iterator, Sequence
+from contextlib import redirect_stdout
 from difflib import get_close_matches
 from importlib import import_module, metadata
 from importlib.util import module_from_spec
@@ -52,7 +54,10 @@ from invoke.program import (
 from invoke.util import debug
 
 from invoke_toolkit.collections import ToolkitCollection
-from invoke_toolkit.completion import complete_with_choices
+from invoke_toolkit.completion import (
+    FISH_COMPLETION_ENV_VAR,
+    complete_with_choices,
+)
 from invoke_toolkit.config import ToolkitConfig
 from invoke_toolkit.executor import ToolkitExecutor
 from invoke_toolkit.loader.entrypoint import EntryPointLoader
@@ -69,6 +74,25 @@ def _task_bodies(items: Sequence[Any]) -> Iterator[Any]:
             yield from _task_bodies(item)
         elif hasattr(item, "body"):
             yield item.body
+
+
+def _print_completion_script(shell: str, names: list[str]) -> None:
+    """Print Invoke's completion script with Toolkit shell metadata.
+
+    Fish needs to know it is the requesting shell so completion candidates can
+    carry tab-separated help descriptions without leaking them into Bash/Zsh.
+    """
+    output = io.StringIO()
+    with redirect_stdout(output):
+        print_completion_script(shell=shell, names=names)
+    script = output.getvalue()
+    if shell == "fish":
+        marker = f"    {names[0]} --complete --"
+        script = script.replace(
+            marker,
+            f"    env {FISH_COMPLETION_ENV_VAR}=fish {names[0]} --complete --",
+        )
+    print(script, end="")
 
 
 class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
@@ -271,7 +295,7 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
 
         # Print (dynamic, no tasks required) completion script if requested
         if self.args["print-completion-script"].value:
-            print_completion_script(
+            _print_completion_script(
                 shell=self.args["print-completion-script"].value,
                 names=self.binary_names,
             )
