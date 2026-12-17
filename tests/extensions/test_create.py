@@ -1,6 +1,6 @@
 import re
-import builtins
 import subprocess
+import sys
 import typing
 from pathlib import Path
 from textwrap import dedent
@@ -22,18 +22,18 @@ if typing.TYPE_CHECKING:
     from tests.conftest import ShellRunTmp, TempVenv
 
 
-def test_load_copier_exits_when_optional_dependency_is_missing(monkeypatch, ctx):
-    real_import = builtins.__import__
+def test_load_copier_reports_uv_install_commands_when_missing(monkeypatch, ctx, capsys):
+    """Issue #56: the error must show both runnable uv tool install commands."""
+    monkeypatch.setitem(sys.modules, "copier", None)
+    monkeypatch.setenv("COLUMNS", "100")
 
-    def import_without_copier(name, *args, **kwargs):
-        if name == "copier":
-            raise ImportError("copier unavailable")
-        return real_import(name, *args, **kwargs)
-
-    monkeypatch.setattr(builtins, "__import__", import_without_copier)
-
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exc:
         _load_copier(ctx)
+
+    assert exc.value.code == 1
+    message = capsys.readouterr().err
+    assert "uv tool install 'invoke-toolkit[full]'" in message
+    assert "uv tool install --with copier invoke-toolkit" in message
 
 
 def test_new_script_has_hello_world_task(
