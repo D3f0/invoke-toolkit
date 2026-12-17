@@ -297,8 +297,6 @@ def test_toolkit_machinery_over_invoke_errors(
             ),
         )
 
-    # The task must run and fail through invoke-toolkit's error handling:
-    # its marker reaches stderr and its exit code propagates
     assert result.exited == 3, (
         f"Task exit code not propagated: {result.stdout} {result.stderr}"
     )
