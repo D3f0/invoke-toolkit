@@ -8,6 +8,7 @@ This test validates the workflow:
 4. Ensure that invoke-toolkit takes precedence over underlying invoke library errors
 """
 
+import shlex
 from pathlib import Path
 from textwrap import dedent
 from typing import cast
@@ -259,7 +260,9 @@ def test_toolkit_machinery_over_invoke_errors(
     pkg_dir = pkg_location / package_name
     pkg_slug = package_name.replace("-", "_")
 
-    # Modify tasks.py to have a failing task
+    # Modify tasks.py to have a failing task whose failure is recognizable:
+    # a marker on stderr and a distinctive exit code, both distinct from any
+    # uv or argument error an unquoted path would cause
     tasks_file = pkg_dir / "src" / pkg_slug / "tasks.py"
     failing_task_code = dedent("""
         \"\"\"Test tasks\"\"\"
@@ -270,7 +273,7 @@ def test_toolkit_machinery_over_invoke_errors(
         @task()
         def failing_task(ctx: Context):
             \"\"\"A task that will fail\"\"\"
-            ctx.run("false")  # This will fail
+            ctx.run("echo 'failing task ran' >&2; exit 3")
 
 
         @task()
@@ -280,21 +283,26 @@ def test_toolkit_machinery_over_invoke_errors(
     """)
     tasks_file.write_text(failing_task_code, encoding="utf-8")
 
-    # Try to run the failing task via uv tool run
+    # Run the failing task via uv tool run; --from resolves intk from the
+    # checkout, since the tool name alone is not a registry package
     with ctx.cd(system_tmp_path):
         result = cast(
             Result,
             ctx.run(
-                f"uv tool run --with {git_root} --with {pkg_dir} intk failing-task",
+                f"uv tool run --from {shlex.quote(git_root)} "
+                f"--with {shlex.quote(str(pkg_dir))} "
+                f"intk {package_name}.failing-task",
                 warn=True,
                 pty=False,
             ),
         )
 
-    # The task should fail, but error should be handled by invoke-toolkit
-    assert not result.ok, "Task should have failed"
-    # Error should be visible (either in stdout or stderr)
-    assert result.stdout or result.stderr, "No error output captured"
+    assert result.exited == 3, (
+        f"Task exit code not propagated: {result.stdout} {result.stderr}"
+    )
+    assert "failing task ran" in result.stderr, (
+        f"Failing task output not captured: {result.stderr}"
+    )
 
 
 @pytest.mark.skipif(not HAS_COPIER, reason="copier not installed")
@@ -534,22 +542,32 @@ def test_duplicate_collection_names_warning():
 
 
 @pytest.mark.skipif(not HAS_COPIER, reason="copier not installed")
-def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
+def test_create_package_refuses_in_git_repo(
+    ctx: Context, git_root: str, monkeypatch: pytest.MonkeyPatch
+):
     """
     Test that create.package refuses to run inside a git repository.
 
     This validates that the safety check prevents overwriting files in a git repo.
     """
+    # Rich wraps the refusal to the inherited terminal width and appends the
+    # log call site to its first line, so pin a wide width and assert the
+    # path-independent second line of the diagnostic.
+    monkeypatch.setenv("COLUMNS", "100")
     # Try to create package in the git root (which is a git repository)
     result = cast(
         Result,
         ctx.run(
-            f"uv run intk -x create.package --name test-pkg --location {git_root}",
+            f"uv run intk -x create.package "
+            f"--name test-pkg --location {shlex.quote(git_root)}",
             warn=True,
             pty=False,
         ),
     )
     assert not result.ok, "Should refuse to create package in git repo"
+    assert "Please choose a location outside of any git repository." in (
+        result.stderr
+    ), f"Refusal diagnostic missing from stderr: {result.stderr}"
     assert not (Path(git_root) / "test-pkg").exists()
 
 

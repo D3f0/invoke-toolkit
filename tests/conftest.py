@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import shlex
 import subprocess
 import sys
 from enum import StrEnum
@@ -50,8 +51,8 @@ def git_root(ctx) -> str:
     """Returns the project top level folder (where the git project is cloned)"""
     folder = Path(__file__).parent
     return ctx.run(
-        f"git -C {folder} rev-parse --show-toplevel",
-    ).stdout.strip()
+        f"git -C {shlex.quote(str(folder))} rev-parse --show-toplevel",
+    ).stdout.removesuffix("\n")
 
 
 @pytest.fixture()
@@ -67,7 +68,7 @@ def venv(ctx: Context, tmp_path: Path):
 @pytest.fixture
 def package_in_venv(git_root, ctx: Context, venv: Path) -> None:
     """A virtual environment in a temporary directory with the package"""
-    ctx.run(f"uv pip install --editable {git_root}")
+    ctx.run(f"uv pip install --editable {shlex.quote(git_root)}")
 
 
 def add_entrypoint(pth: str | Path, name: str, value: Any) -> None:
@@ -120,7 +121,9 @@ class TempVenv:
         args = ""
         if editable:
             args = f"{args} --editable"
-        install_result = self._call(f"uv pip install {args} {package}")
+        install_result = self._call(
+            f"uv pip install {args} {shlex.quote(str(package))}"
+        )
         assert install_result.returncode == 0, (
             f"Couldn't install {package} into temp environment"
         )

@@ -3,6 +3,7 @@ Test single script
 """
 
 import inspect
+import shlex
 from pathlib import Path
 
 from invoke import task
@@ -41,7 +42,7 @@ def test_script_with_uv_run(tmp_path: Path, ctx: Context, git_root) -> None:
             env=env,
         )
         ctx.run(
-            f"uv add --script test.py {git_root}",
+            f"uv add --script test.py {shlex.quote(git_root)}",
             in_stream=False,
             env=env,
         )
