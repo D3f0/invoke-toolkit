@@ -9,7 +9,7 @@ delegates to the standalone function, so these tests validate both.
 import pytest
 
 from invoke_toolkit import Context
-from invoke_toolkit.config import ToolkitConfig
+from invoke_toolkit.config import ToolkitConfig, get_config_value
 
 
 @pytest.fixture
@@ -332,3 +332,19 @@ def test_ctx_get_config_value_with_all_parameters():
 
     # With required=True (found)
     assert ctx.get_config_value("db.host", required=True) == "localhost"
+
+
+# Tests for first-argument validation (issue #88)
+@pytest.mark.parametrize(
+    "not_a_context",
+    ["database.host", None, ToolkitConfig()],
+    ids=["swapped-arguments", "missing-context", "config-object"],
+)
+def test_get_config_value_rejects_non_context_first_argument(not_a_context):
+    """A non-Context first argument raises a clear TypeError (issue #88).
+
+    Swapping the arguments or passing the config object used to fail with
+    "'str' object has no attribute 'config'" deep inside the config walk.
+    """
+    with pytest.raises(TypeError, match="expected a Context"):
+        get_config_value(not_a_context, "database.host")
