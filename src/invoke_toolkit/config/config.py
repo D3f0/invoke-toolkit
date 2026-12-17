@@ -7,6 +7,7 @@ import inspect as frame_inspect
 from typing import TYPE_CHECKING, Any, NoReturn, TypeVar, overload
 
 from invoke.config import Config
+from invoke.context import Context
 from invoke.util import debug
 
 from ..runners.rich import NoStdoutRunner
@@ -389,6 +390,7 @@ def get_config_value(  # pylint: disable=inconsistent-return-statements
         calls ctx.rich_exit() and never returns (NoReturn).
 
     Raises:
+        TypeError: If ctx is not a Context instance.
         SystemExit: Raised via ctx.rich_exit() if required value is missing.
 
     Examples:
@@ -417,6 +419,13 @@ def get_config_value(  # pylint: disable=inconsistent-return-statements
             def my_task(ctx: Context) -> None:
                 db_host = get_config_value(ctx, "database.host", default="localhost")
     """
+    if not isinstance(ctx, Context):
+        raise TypeError(
+            f"get_config_value() expected a Context as its first argument, "
+            f"got {type(ctx).__name__!r}; "
+            f"the signature is get_config_value(ctx, path, ...)"
+        )
+
     # Mark as required if exit parameters are provided or if required=True
     has_exit_params = (exit_message is not None) or (exit_code is not None) or required
 
