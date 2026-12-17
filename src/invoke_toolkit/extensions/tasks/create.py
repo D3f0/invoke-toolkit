@@ -31,8 +31,9 @@ def _load_copier(ctx: Context):
         from copier import run_copy  # pylint: disable=import-outside-toplevel
     except ImportError:
         ctx.rich_exit(
-            "copier is required to create packages. "
-            "Install it with: uv pip install invoke-toolkit[copier]"
+            "Copier is required to create packages. Run either command:\n"
+            r"  uv tool install 'invoke-toolkit\[full]'"
+            "\n  uv tool install --with copier invoke-toolkit"
         )
     return run_copy
 
