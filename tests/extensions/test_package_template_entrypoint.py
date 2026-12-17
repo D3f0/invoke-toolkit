@@ -8,6 +8,7 @@ This test validates the workflow:
 4. Ensure that invoke-toolkit takes precedence over underlying invoke library errors
 """
 
+import re
 import shlex
 from pathlib import Path
 from textwrap import dedent
@@ -559,9 +560,13 @@ def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
         ),
     )
     assert not result.ok, "Should refuse to create package in git repo"
-    # The failure must be the git-repository refusal, not a CLI error: rich
-    # wraps the diagnostic, so compare against whitespace-normalized stderr
-    normalized_stderr = " ".join(result.stderr.split())
+    # The failure must be the git-repository refusal, not a CLI error. Rich
+    # wraps the diagnostic and interleaves the log call site between words,
+    # so drop source-location tokens and compare normalized whitespace.
+    stderr_words = [
+        word for word in result.stderr.split() if not re.search(r"\.py:\d+$", word)
+    ]
+    normalized_stderr = " ".join(stderr_words)
     assert "is inside a git repository" in normalized_stderr, (
         f"Refusal diagnostic missing from stderr: {result.stderr}"
     )
