@@ -41,12 +41,13 @@ The built-in collection requires `-x`. Reading returns the **merged** configurat
 intk -x config.get run.echo
 intk -x config.get app --format yaml
 intk -x config.show --format json
+intk -x config.show --configs run.echo
 intk -x config.set --path custom_ports --value '[8080, 8443]' --location local --format json
 intk -x config.get custom_ports --format json
 intk -x config.unset --path custom_ports --location local
 ```
 
-Run editing examples in a scratch project: they persist changes. `--format` selects `config.get` output (`raw`, `json`, `yaml`, `python`), or the new file format for `config.set` (`yaml` or `json`). An existing file keeps its format. `config.show` exports serializable sections by default and writes a diagnostic to stderr; do not treat every built-in command as universal JSON. `config.get` reports missing paths on stderr and returns no value rather than guaranteeing failure status.
+Run editing examples in a scratch project: they persist changes. `--format` selects `config.get` output (`raw`, `json`, `yaml`, `python`), or the new file format for `config.set` (`yaml` or `json`). An existing file keeps its format. `config.show` exports serializable sections by default and writes a diagnostic to stderr; do not treat every built-in command as universal JSON. `--configs` selects whole sections or dot-notated paths, keyed by the requested path; unknown selections are skipped silently. `config.get` reports missing paths on stderr and returns no value rather than guaranteeing failure status.
 
 Use explicit `--path` and `--value` with current Toolkit. Historical positional `config.set PATH VALUE` documentation came from [#71](https://github.com/D3f0/invoke-toolkit/pull/71); current signatures have optional path/value defaults and no positional decorator override. The complete CLI reference is [here](../reference/cli.md).
 

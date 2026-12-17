@@ -510,7 +510,7 @@ def _complete_config_path(ctx: Context, incomplete: str) -> list[str]:
     autoprint=True,
     help={
         "serializable": "Controls if non-editable/composed configuration are shown/exported",
-        "configs": "Select configuration sections to show",
+        "configs": "Select configuration sections or dot-notated paths to show",
     },
 )
 def show(
@@ -521,12 +521,26 @@ def show(
 ):
     """
     Shows the contents of the configuration in the context
+
+    Examples:
+        invoke-toolkit -x config.show --configs run.echo
+        invoke-toolkit -x config.show --configs run --configs tasks --format json
     """
     ctx.print_err(f"{serializable=}")
     if ctx.config.run.echo:
         ctx.print(f"Showing sections: {configs}")
-    # All sections or the selected ones
-    items = {k: v for k, v in ctx.config.items() if not configs or k in configs}
+    # All sections or the selected ones. Dot-notated paths (e.g. 'run.echo')
+    # select nested values; each requested path keys its own value so mixed
+    # section and path selections stay distinguishable.
+    config_dict = dict(ctx.config.items())
+    if configs:
+        items = {}
+        for config_path in configs:
+            value, found = _navigate_config_path(config_dict, config_path)
+            if found:
+                items[config_path] = value
+    else:
+        items = config_dict
 
     # Now ensure the values are serializable
     if serializable:

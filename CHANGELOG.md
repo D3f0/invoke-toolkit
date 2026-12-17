@@ -43,6 +43,10 @@ on version bumps.
 
 ### Fixed
 
+- Make `intk -x config.show --configs` accept dot-notated paths such as
+  `run.echo` in addition to whole sections; each selected path keys its own
+  value in the output, and unknown selections are still skipped silently
+  ([#86](https://github.com/D3f0/invoke-toolkit/issues/86)).
 - Declare the complete package-root public API in `__all__`, so Pyright and
   basedpyright accept documented imports such as `task`, `Context` and
   `Collection`. Preserve intentional Invoke re-exports and exclude incidental

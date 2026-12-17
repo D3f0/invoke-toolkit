@@ -26,6 +26,7 @@ from invoke_toolkit.extensions.tasks.config import (
     _validate_type,
     get,
     set_,
+    show,
 )
 
 
@@ -363,6 +364,28 @@ def test_get_nested_dict(ctx):
 def test_get_nonexistent_path(ctx):
     result = get(ctx, "nonexistent.path")
     assert result is None
+
+
+# =============================================================================
+# Tests for show task
+# =============================================================================
+
+
+def test_show_dot_notated_path(ctx):
+    """config.show accepts dot-notated paths (issue #86)."""
+    result = show(ctx, ["run.echo"])
+    assert result == {"run.echo": False}
+
+
+def test_show_mixes_sections_and_dot_notated_paths(ctx):
+    result = show(ctx, ["run", "tasks.auto_dash_names"])
+    assert result["run"]["echo"] is False
+    assert result["tasks.auto_dash_names"] is True
+
+
+def test_show_unknown_dot_notated_path_is_skipped(ctx):
+    result = show(ctx, ["no.such.path"])
+    assert result == {}
 
 
 # =============================================================================
