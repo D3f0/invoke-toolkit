@@ -52,7 +52,7 @@ def git_root(ctx) -> str:
     folder = Path(__file__).parent
     return ctx.run(
         f"git -C {shlex.quote(str(folder))} rev-parse --show-toplevel",
-    ).stdout.strip()
+    ).stdout.removesuffix("\n")
 
 
 @pytest.fixture()
