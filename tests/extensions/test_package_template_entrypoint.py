@@ -8,7 +8,6 @@ This test validates the workflow:
 4. Ensure that invoke-toolkit takes precedence over underlying invoke library errors
 """
 
-import re
 import shlex
 from pathlib import Path
 from textwrap import dedent
@@ -543,12 +542,18 @@ def test_duplicate_collection_names_warning():
 
 
 @pytest.mark.skipif(not HAS_COPIER, reason="copier not installed")
-def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
+def test_create_package_refuses_in_git_repo(
+    ctx: Context, git_root: str, monkeypatch: pytest.MonkeyPatch
+):
     """
     Test that create.package refuses to run inside a git repository.
 
     This validates that the safety check prevents overwriting files in a git repo.
     """
+    # Rich wraps the refusal to the inherited terminal width and appends the
+    # log call site to its first line, so pin a wide width and assert the
+    # path-independent second line of the diagnostic.
+    monkeypatch.setenv("COLUMNS", "100")
     # Try to create package in the git root (which is a git repository)
     result = cast(
         Result,
@@ -560,16 +565,9 @@ def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
         ),
     )
     assert not result.ok, "Should refuse to create package in git repo"
-    # The failure must be the git-repository refusal, not a CLI error. Rich
-    # wraps the diagnostic and interleaves the log call site between words,
-    # so drop source-location tokens and compare normalized whitespace.
-    stderr_words = [
-        word for word in result.stderr.split() if not re.search(r"\.py:\d+$", word)
-    ]
-    normalized_stderr = " ".join(stderr_words)
-    assert "is inside a git repository" in normalized_stderr, (
-        f"Refusal diagnostic missing from stderr: {result.stderr}"
-    )
+    assert "Please choose a location outside of any git repository." in (
+        result.stderr
+    ), f"Refusal diagnostic missing from stderr: {result.stderr}"
     assert not (Path(git_root) / "test-pkg").exists()
 
 
