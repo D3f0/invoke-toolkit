@@ -1,4 +1,5 @@
 import re
+import shlex
 import subprocess
 import sys
 import typing
@@ -40,7 +41,7 @@ def test_new_script_has_hello_world_task(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     shell_run_tmp: "ShellRunTmp",
-    git_root: Path,
+    git_root: str,
 ):
     """
     Runs create.script extension collection
@@ -53,7 +54,8 @@ def test_new_script_has_hello_world_task(
     assert "tasks.py" in current_files
     # script_content = current_files["tasks.py"].read_text()
     script_execution = shell_run_tmp(
-        f"uv run --isolated --with {git_root} tasks.py hello-world", cwd=tmp_path
+        f"uv run --isolated --with {shlex.quote(git_root)} tasks.py hello-world",
+        cwd=tmp_path,
     )
     assert "hello world" in script_execution.stdout.strip()
 
@@ -632,7 +634,7 @@ def test_tasks_and_entrypoints_merge(
 
 
 def test_create_package_create_venv_install_intk_and_package_and_list(
-    temp_venv: "TempVenv", tmp_path_factory: pytest.TempPathFactory, git_root: Path
+    temp_venv: "TempVenv", tmp_path_factory: pytest.TempPathFactory, git_root: str
 ):
     """
     1. Create a package with invoke-toolkit -x create.package ... (in temp directory)

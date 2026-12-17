@@ -8,6 +8,7 @@ This test validates the workflow:
 4. Ensure that invoke-toolkit takes precedence over underlying invoke library errors
 """
 
+import shlex
 from pathlib import Path
 from textwrap import dedent
 from typing import cast
@@ -285,7 +286,8 @@ def test_toolkit_machinery_over_invoke_errors(
         result = cast(
             Result,
             ctx.run(
-                f"uv tool run --with {git_root} --with {pkg_dir} intk failing-task",
+                f"uv tool run --with {shlex.quote(git_root)} "
+                f"--with {shlex.quote(str(pkg_dir))} intk failing-task",
                 warn=True,
                 pty=False,
             ),
@@ -544,7 +546,8 @@ def test_create_package_refuses_in_git_repo(ctx: Context, git_root: str):
     result = cast(
         Result,
         ctx.run(
-            f"uv run intk -x create.package --name test-pkg --location {git_root}",
+            f"uv run intk -x create.package "
+            f"--name test-pkg --location {shlex.quote(git_root)}",
             warn=True,
             pty=False,
         ),
