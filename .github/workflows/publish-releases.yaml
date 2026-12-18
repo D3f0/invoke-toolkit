@@ -48,6 +48,7 @@ jobs:
         id: release
         env:
           TAG_NAME: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: ./scripts/validate-release-tag.sh
 
       - name: Check out validated release tag
