@@ -24,6 +24,10 @@ from invoke_toolkit.loader.entrypoint import COLLECTION_ENTRY_POINT, PLUGIN_PREF
 # Git config key for custom template repository/path
 GIT_CONFIG_TEMPLATE_KEY = "invoke-toolkit.package-template"
 
+# Release and prerelease parts of a PEP 440 version, without the post, dev and
+# local parts that a checkout snapshot adds.
+_VERSION_FLOOR_RE = re.compile(r"^(?P<release>\d+(?:\.\d+)*)(?P<pre>a\d+|b\d+|rc\d+)?")
+
 
 def _load_copier(ctx: Context):
     """Load Copier only when package generation needs it."""
@@ -63,13 +67,26 @@ def _get_git_config_value(key: str) -> str | None:
     return None
 
 
+def _version_floor(version: str) -> str:
+    """Return the version a generated script should require.
+
+    A prerelease is published under its full version (0.0.78b1), which sorts
+    before the 0.0.78 release, so a release-only floor would exclude the only
+    version that can provide it. A checkout snapshot adds post, dev and local
+    parts (0.0.77.post7.dev0+7096449) that PyPI never serves; dropping those
+    keeps the floor installable, and any prerelease part is kept.
+    """
+    match = _VERSION_FLOOR_RE.match(version.partition("+")[0])
+    if match is None:
+        return version
+    return f"{match['release']}{match['pre'] or ''}"
+
+
 def _get_template() -> str:
     """Generate template with current invoke-toolkit version"""
     # Use >= specifier for all versions to allow flexibility when installing
     # from different sources (e.g., git checkout, local editable installs)
-    match = re.search(r"(?P<prod_ver>\d+\.\d+\.\d+)", __version__)
-    prod_ver = match.group("prod_ver") if match else __version__
-    version_specifier = f">={prod_ver}"
+    version_specifier = f">={_version_floor(__version__)}"
     version_for_template = version_specifier
     script_template = dedent(rf"""
     #!/usr/bin/env -S uv run --script
