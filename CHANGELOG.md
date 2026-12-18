@@ -12,6 +12,8 @@ on version bumps.
 ## Unreleased
 ### Added
 
+- `--skill` prints a compact agent guide for tool installs and PEP 723 scripts
+  without loading task collections.
 - Typed task `Field(default=...)` and `Field(default_factory=...)` values,
   including context-aware defaults and batched URI scheme resolution through
   the `invoke_toolkit.field_resolver` entry-point group.
@@ -43,6 +45,7 @@ on version bumps.
 
 ### Fixed
 
+- Correct the four `pydoc` commands in the task-authoring skill.
 - Make `intk -x config.show --configs` accept dot-notated paths such as
   `run.echo` in addition to whole sections; each selected path keys its own
   value in the output, and unknown selections are still skipped silently

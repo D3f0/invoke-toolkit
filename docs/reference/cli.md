@@ -14,6 +14,7 @@ For a [standalone PEP 723 task script](../pep723/index.md#run-a-standalone-task-
 
 | Option | Meaning |
 | --- | --- |
+| `--skill` | Print a compact [agent skill card](../agents/index.md) and exit before loading task collections |
 | `--list`, `-l` | List tasks; an optional namespace limits the scope |
 | `--list-format`, `-F` | `flat`, `nested`, or `json`; changes a listing's format, does not request a listing by itself |
 | `--list-depth`, `-D` | Limit nested listing depth |

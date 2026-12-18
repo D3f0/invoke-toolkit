@@ -63,6 +63,7 @@ from invoke_toolkit.config import ToolkitConfig
 from invoke_toolkit.executor import ToolkitExecutor
 from invoke_toolkit.loader.entrypoint import EntryPointLoader
 from invoke_toolkit.parser import ToolkitArgument
+from invoke_toolkit.program.skill import render_skill
 from invoke_toolkit.program.task_changes import Change, filter_changed, task_changes
 from invoke_toolkit.tasks.tasks import _Condition
 
@@ -283,6 +284,10 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
             self.print_version()
             raise Exit
 
+        if self.args["skill"].value:
+            print(render_skill(self))
+            raise Exit
+
         # Print (dynamic, no tasks required) completion script if requested
         if self.args["print-completion-script"].value:
             print_completion_script(
@@ -419,6 +424,12 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
         # Arguments present always, even when wrapped as a different binary
         args = super().core_args()
         toolkit_program_arguments = [
+            ToolkitArgument(
+                names=("skill",),
+                kind=bool,
+                default=False,
+                help="Print the AI-agent skill card and exit",
+            ),
             ToolkitArgument(
                 names=("internal-col", "x"),
                 kind=bool,
