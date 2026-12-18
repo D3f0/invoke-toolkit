@@ -3,6 +3,9 @@ set -euo pipefail
 
 : "${TAG_NAME:?TAG_NAME must be set}"
 
+# PRERELEASE carries GitHub's release.prerelease flag. Beta tags
+# (vMAJOR.MINOR.PATCHbN) are valid only for prerelease releases; stable
+# tags keep their existing behavior on every release.
 beta_tag='^v[0-9]+\.[0-9]+\.[0-9]+b[0-9]+$'
 stable_tag='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
