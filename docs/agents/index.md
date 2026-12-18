@@ -2,6 +2,8 @@
 
 Invoke Toolkit is a Python automation library whose task interfaces can be used by humans and AI agents. An agent needs no separate protocol integration: discover the tasks, inspect their help and execute explicit commands in the correct environment and working directory.
 
+Start with `intk --skill` (or `uv run --script FILE --skill` for a PEP 723 script). It prints a compact Markdown card with runnable examples, links to the task-authoring guides, and offline `pydoc` commands for the installed API. The flag exits before loading task collections, so `intk --skill` also works outside a project.
+
 The same task code can offer [Rich terminal feedback](../humans/rich-output.md) to a person or an explicit machine-readable contract to an agent. [PEP 723 task files](../pep723/index.md) make the dependency contract portable between those audiences.
 
 ## Discover, inspect, execute

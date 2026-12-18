@@ -9,7 +9,7 @@ Invoke Toolkit retains Invoke's Python task functions, contexts, pre/post tasks,
 | Terminal ergonomics | Rich output, status/live command panels, process titles | [Rich output](../humans/rich-output.md) |
 | Completion and selection | Typed choices/paths, config-aware callbacks, cache/timeouts, Bash/Zsh/Fish, fzf | [Completion](../humans/completion.md), [selection](../humans/interactive-selection.md) |
 | Portable automation | PEP 723 dependency declarations and direct task-script execution with uv | [PEP 723](../pep723/index.md) |
-| Agent discovery | JSON listings, scoped lists, changed task definitions, authoring skill | [AI agents](../agents/index.md) |
+| Agent discovery | JSON listings, scoped lists, changed task definitions, `--skill` agent card and authoring guide | [AI agents](../agents/index.md) |
 | Typed task inputs | Enum/Literal/path conversion and validation, Annotated help/callbacks | [Typed arguments](../guides/typed-arguments.md) |
 | Shared automation | Local collections, package discovery, entry-point plugins, uv plugin lifecycle | [Collections](../guides/collections.md), [plugins](../guides/plugins.md) |
 | Configuration | Dot-path tools and attrs/cattrs schemas | [Configuration](../guides/configuration.md) |

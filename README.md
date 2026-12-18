@@ -84,6 +84,8 @@ For a Git-managed task file, `--list-changed` compares the current task definiti
 
 ## For AI agents: discover, inspect, execute
 
+Run `intk --skill` (or `uv run --script FILE --skill`) for a compact agent guide to running and authoring tasks.
+
 ```sh
 uv run intk --list --list-format json
 uv run intk --help hello

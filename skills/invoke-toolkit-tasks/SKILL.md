@@ -545,11 +545,11 @@ def deploy(
 Run this command:
 
 ```shell
-# For the top level interface
-uv run --with invoke-toolkit -m pydoc invke_toolkit
-# for a specific function
-uv run --with invoke-toolkit -m pydoc invke_toolkit.task
-uv run --with invoke-toolkit -m pydoc invke_toolkit.Context
-uv run --with invoke-toolkit -m pydoc invke_toolkit.run
+# For the top-level interface
+uv run --with invoke-toolkit -m pydoc invoke_toolkit
+# For specific functions and classes
+uv run --with invoke-toolkit -m pydoc invoke_toolkit.tasks.tasks.task
+uv run --with invoke-toolkit -m pydoc invoke_toolkit.context.context.ToolkitContext
+uv run --with invoke-toolkit -m pydoc invoke_toolkit.run
 
 ```
