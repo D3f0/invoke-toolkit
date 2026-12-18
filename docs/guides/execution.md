@@ -96,6 +96,24 @@ The safest policy is not to print a secret at all. Use redaction as a best-effor
 
 Origins: redaction implementation [#30](https://github.com/D3f0/invoke-toolkit/pull/30). [#22](https://github.com/D3f0/invoke-toolkit/pull/22) is an autoprint regression test, not a separate security feature.
 
+## Read a live screen with Herdr Core
+
+Install the external `hc` executable separately and put it on `PATH` (Herdr Core 0.1.23 on macOS and Linux is the trial baseline). Then opt in from Python with `invoke_toolkit.herdr.live_screen`:
+
+```python
+from invoke_toolkit.herdr import live_screen
+
+with live_screen(["intk", "-O", "demo"]) as screen:
+    snapshot = screen.read()
+    exit_code = screen.wait(timeout=30)
+```
+
+Replace `demo` with a task in the current project, or pass `cwd=` to select another project. The wrapper starts the program in the background. Call `read()` as needed while the task runs; an early read can be empty. Each read returns only the current screen as plain text, not scrollback. A transient panel can disappear when the command exits. `wait()` returns the program's numeric exit status, including nonzero codes; a timed-out wait raises `TimeoutError` and leaves the program running inside the context.
+
+The wrapper uses a unique `HC_SESSION`, a private socket and scratch XDG directories rather than your usual Herdr session. Leaving the `with` block stops that core and any unfinished program it owns, then removes scratch state. Do not rely on this cleanup after a forced process termination.
+
+**One PTY merges stdout and stderr.** Herdr Core may persist unencrypted screen text in scratch files, and Toolkit's output redaction does not cover that screen. Avoid commands that display secrets, and handle snapshots as potentially sensitive data. For durable, separate streams and normal command results, keep using Toolkit's existing capture; `Context.run` and the default CLI behavior are unchanged. Invoke Toolkit does not bundle or install `hc`.
+
 ## Identify long-running work with process titles
 
 Use `@task(proctitle="...")` for a task-wide title and `ctx.proctitle(title)` for one section. Both restore the original process title on exit, including exceptions. If `TMUX` is set, they also rename the tmux window and restore its previous name when that name was obtained.

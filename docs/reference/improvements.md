@@ -16,7 +16,7 @@ Invoke Toolkit retains Invoke's Python task functions, contexts, pre/post tasks,
 | Dynamic values | Context-aware factories, batched URI text resolvers, managed temporary path files | [Fields](../guides/fields.md) |
 | Reused results | Optional persistent task-result caching, TTL and argument-key controls | [Caching](../guides/caching.md) |
 | I/O concurrency | Coroutine task bodies and explicit async subprocess/gather APIs | [Async](../guides/async.md) |
-| Execution utilities | Limited synchronous output redaction and temporary process titles | [Execution](../guides/execution.md) |
+| Execution utilities | Limited synchronous output redaction, temporary process titles and opt-in live screen reads | [Execution](../guides/execution.md) |
 | Packaging | Copier templates, short names, configuration overrides and provider packages | [Packages](../guides/packages.md) |
 
 ## Complete merged-PR coverage
