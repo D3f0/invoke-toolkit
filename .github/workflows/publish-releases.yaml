@@ -32,6 +32,7 @@ jobs:
         run: uv run --locked --only-group ci nox
 
   publish:
+    needs: test
     runs-on: ubuntu-latest
     environment: release
     permissions:

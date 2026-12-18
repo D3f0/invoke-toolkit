@@ -37,11 +37,20 @@ def test_load_copier_reports_uv_install_commands_when_missing(monkeypatch, ctx, 
     assert "uv tool install --with copier invoke-toolkit" in message
 
 
+def _local_package_options(wheel_dir: Path) -> str:
+    """Points uv at this checkout's wheel so a script's version floor can resolve.
+
+    Release tests run at a tag whose version is not on PyPI yet, so the
+    generated dependency can only be satisfied by the local build.
+    """
+    return f"--find-links {shlex.quote(str(wheel_dir))}"
+
+
 def test_new_script_has_hello_world_task(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     shell_run_tmp: "ShellRunTmp",
-    git_root: str,
+    local_package_wheel_dir: Path,
 ):
     """
     Runs create.script extension collection
@@ -54,9 +63,11 @@ def test_new_script_has_hello_world_task(
     assert "tasks.py" in current_files
     # script_content = current_files["tasks.py"].read_text()
     script_execution = shell_run_tmp(
-        f"uv run --isolated --with {shlex.quote(git_root)} tasks.py hello-world",
+        f"uv run --isolated {_local_package_options(local_package_wheel_dir)} "
+        "tasks.py hello-world",
         cwd=tmp_path,
     )
+    assert script_execution.returncode == 0, script_execution.stderr
     assert "hello world" in script_execution.stdout.strip()
 
 
@@ -462,6 +473,7 @@ def test_script_pep723_and_shebang_compliance(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     ctx: ToolkitContext,
+    local_package_wheel_dir: Path,
 ):
     """
     Test that create.script generates a script compliant with:
@@ -494,7 +506,12 @@ def test_script_pep723_and_shebang_compliance(
     _verify_script_code(script_content)
 
     result = typing.cast(
-        Result, ctx.run(f"uv run {script_path} hello-world", warn=True)
+        Result,
+        ctx.run(
+            f"uv run {_local_package_options(local_package_wheel_dir)} "
+            f"{shlex.quote(str(script_path))} hello-world",
+            warn=True,
+        ),
     )
     assert result.ok, (
         f"Script execution failed. Return code: {result.return_code}. "

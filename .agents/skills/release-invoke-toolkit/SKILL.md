@@ -33,10 +33,14 @@ Creating a GitHub Release is the **only manual step** needed. The rest is automa
 gh release create v<next>        ← you do this
         │
         └─► publish-releases.yaml fires (on: release published)
-                ├─ Runs nox test suite
+                ├─ Runs the nox test suite (the publish job waits for it)
                 └─ Builds wheel (hatchling + uv-dynamic-versioning)
                         └─► Publishes to PyPI via OIDC trusted publishing
 ```
+
+The test suite builds the tagged checkout's own wheel and runs the generated-script
+checks against it, so releasing does not require the new version to exist on PyPI
+first.
 
 There is also a CI path (`test-release-and-publish.yaml`) that triggers on push/merge
 to `main` when the commit message contains `[release patch/minor/major]`, but the
