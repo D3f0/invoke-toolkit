@@ -201,6 +201,22 @@ Report back to the user:
 
 ---
 
+## Beta releases
+
+Use a lowercase `vX.Y.ZbN` tag (for example, `v0.0.78b1`) at the current tip of
+`main`. In step 6, create the draft with `--prerelease` so the publish workflow
+accepts the beta tag:
+
+```bash
+gh release create v0.0.78b1 --target main --prerelease --generate-notes --draft
+```
+
+Follow the same notes review and publish steps. Verify the beta on its
+version-specific PyPI page; the default install still selects a stable release.
+To opt in to prereleases, run `pip install --pre invoke-toolkit`.
+
+---
+
 ## Safeguards
 
 | Situation | Action |
