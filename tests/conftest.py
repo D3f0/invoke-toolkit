@@ -14,6 +14,10 @@ import pytest
 from tomlkit import TOMLDocument, dump, parse
 from tomlkit.items import Table
 
+# The wheel fixture is session-scoped, so it cannot use the function-scoped
+# git_root fixture; both resolve to the same directory.
+PROJECT_ROOT = Path(__file__).parents[1]
+
 # from invoke.context import Context
 from invoke_toolkit import Context
 from invoke_toolkit.output.console import manager
@@ -216,6 +220,30 @@ class ShellRunTmp(Protocol):  # pylint: disable=too-few-public-methods
     def __call__(
         self, command: str, cwd: Path | str | None = None
     ) -> subprocess.CompletedProcess[str]: ...
+
+
+@pytest.fixture(scope="session")
+def local_package_wheel_dir(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Path:
+    """Builds this checkout's wheel for isolated script runs.
+
+    A generated script pins the checkout's own version, which is not on PyPI
+    before its release publishes; passing this directory to uv's ``--find-links``
+    lets the script install the code under test instead.
+    """
+    dist = tmp_path_factory.mktemp("local-package-wheel")
+    result = subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(dist)],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, (
+        f"Could not build the local package wheel: {result.stderr}"
+    )
+    return dist
 
 
 @pytest.fixture
