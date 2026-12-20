@@ -9,9 +9,13 @@ from unittest.mock import patch
 
 import pytest
 from invoke.runners import Result
+from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 
+import invoke_toolkit
 from invoke_toolkit import Context
 from invoke_toolkit.context.context import ToolkitContext
+from invoke_toolkit.extensions.tasks import create as create_tasks
 from invoke_toolkit.extensions.tasks.create import (
     GIT_CONFIG_TEMPLATE_KEY,
     _get_git_config_value,
@@ -436,19 +440,15 @@ def _verify_invoke_toolkit_version(lines):
         if line.strip().startswith("#") and (
             "invoke-toolkit==" in line or "invoke-toolkit>=" in line
         ):
-            assert "invoke-toolkit" in line, (
-                f"invoke-toolkit dependency malformed: '{line}'"
-            )
-            # Match semantic version with optional pre-release/dev version suffixes
-            # and both == and >= specifiers
             version_match = re.search(
-                r"invoke-toolkit(?:==|>=)(\d+\.\d+\.\d+(?:\.post\d+)?(?:\.dev\d+)?)",
+                r'"invoke-toolkit(?P<specifier>==|>=)'
+                r'(?P<floor>\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?)"',
                 line,
             )
             assert version_match, (
                 f"invoke-toolkit version not in valid semantic format: '{line}'"
             )
-            return
+            return version_match.group("specifier") + version_match.group("floor")
 
         if "# ///" in line:
             break
@@ -456,6 +456,13 @@ def _verify_invoke_toolkit_version(lines):
     raise AssertionError(
         "invoke-toolkit dependency not found in PEP 723 metadata block"
     )
+
+
+def _script_requirement(script_content: str) -> str:
+    """Return the version specifier a generated script requires."""
+    match = re.search(r'"invoke-toolkit(?P<specifier>[^"]+)"', script_content)
+    assert match, "invoke-toolkit dependency not found in generated script"
+    return match.group("specifier")
 
 
 def _verify_script_code(script_content):
@@ -502,8 +509,17 @@ def test_script_pep723_and_shebang_compliance(
     _verify_shebang(lines)
     _verify_pep723_metadata_block(lines)
     _verify_python_requirement(lines)
-    _verify_invoke_toolkit_version(lines)
+    requirement = _verify_invoke_toolkit_version(lines)
     _verify_script_code(script_content)
+
+    # A checkout snapshot carries post/dev/local parts that PyPI never serves,
+    # so only a version published as-is must satisfy the generated floor.
+    installed = Version(invoke_toolkit.__version__)
+    if installed.post is None and installed.dev is None and installed.local is None:
+        assert installed in SpecifierSet(requirement), (
+            f"Generated floor {requirement} excludes the installed version "
+            f"{installed}, leaving uv no solution"
+        )
 
     result = typing.cast(
         Result,
@@ -519,6 +535,35 @@ def test_script_pep723_and_shebang_compliance(
     )
     assert "hello world" in result.stdout, (
         f"Script did not produce expected output. Got: {result.stdout}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("version", "expected_requirement"),
+    [
+        ("0.0.77", ">=0.0.77"),
+        ("0.0.78b1", ">=0.0.78b1"),
+        ("0.0.78rc1", ">=0.0.78rc1"),
+        ("0.0.78b1.post2.dev0+abc1234", ">=0.0.78b1"),
+        ("0.0.77.post7.dev0+7096449", ">=0.0.77"),
+    ],
+)
+def test_generated_script_requires_a_version_its_generator_satisfies(
+    monkeypatch: pytest.MonkeyPatch, version: str, expected_requirement: str
+):
+    """A generated script is executed with its own metadata, so its floor must
+    admit the version that generated it; a beta build cannot satisfy a floor on
+    the final release, which leaves uv reporting that no solution exists."""
+    monkeypatch.setattr(create_tasks, "__version__", version)
+
+    requirement = _script_requirement(create_tasks._get_template())
+
+    assert requirement == expected_requirement
+    # Prereleases are considered here so the same check covers a checkout
+    # snapshot, whose dev part uv ignores when resolving a plain floor.
+    installed = Version(version.partition("+")[0])
+    assert installed in SpecifierSet(requirement, prereleases=True), (
+        f"Floor {requirement} excludes the generating version {version}"
     )
 
 
