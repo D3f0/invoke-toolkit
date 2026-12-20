@@ -50,6 +50,9 @@ uv pip uninstall --python "$tool_python" fixture-static-plugin
 
 intk -x plugin.add /work/static-plugin
 intk -x plugin.link /work/linked-plugin
+# Entry point names must survive Rich markup in the listing.
+intk -x plugin.list | grep -F "fixture-static-plugin v0.1.0 [static]"
+intk -x plugin.list | grep -F "fixture-linked-plugin v0.1.0 [linked]"
 uv run --no-project --with pexpect /work/invoke-toolkit/tests/integration/pty_plugin_completion.py
 intk -x static.marker | grep -F STATIC_V1
 intk -x linked.marker | grep -F LINKED_V1

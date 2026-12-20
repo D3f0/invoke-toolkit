@@ -65,7 +65,12 @@ def _print_plugin(ctx: Context, plugin: Plugin, *, receipt_read: bool) -> None:
         source = "not declared in uv tool receipt"
     else:
         source = "source unavailable"
-    ctx.print(f"- {plugin.name}{version} [{entry_points}] ({source})")
+    # The bracketed entry point names are data; Rich markup parsing would
+    # drop them from the rendered line.
+    ctx.print(
+        f"- {plugin.name}{version} [{entry_points}] ({source})",
+        markup=False,
+    )
 
 
 def _resolve_or_exit(ctx: Context, plugins: tuple[Plugin, ...], name: str) -> Plugin:
