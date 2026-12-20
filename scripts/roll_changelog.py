@@ -87,11 +87,24 @@ def partition(
 def unrolled_releases(
     sections: list[common.Section], tags: list[common.ReleaseTag]
 ) -> list[common.ReleaseTag]:
-    """Stable releases the changelog has no section for, newest first."""
+    """Stable releases after the newest one the changelog has a section for.
+
+    Releases older than the newest section are history the changelog has already
+    moved past, so a gap there is never backfilled; only releases that shipped
+    after the newest section still need their heading.
+    """
+    rolled = [
+        tag.sort_key[0]
+        for tag in tags
+        if not tag.beta and common.section_for(sections, tag) is not None
+    ]
+    newest = max(rolled, default=None)
     return [
         tag
         for tag in tags
-        if not tag.beta and common.section_for(sections, tag) is None
+        if not tag.beta
+        and common.section_for(sections, tag) is None
+        and (newest is None or tag.sort_key[0] > newest)
     ]
 
 
@@ -113,8 +126,15 @@ def plan(root: Path) -> Plan:
         raise Deferred(f"{common.CHANGELOG} is missing")
     sections = common.split_sections(changelog.read_text(encoding="utf-8"))
     unreleased = common.unreleased_section(sections)
+    if common.section_for(sections, latest) is not None:
+        # The latest release is already written down, which the approved workflow
+        # treats as no work, whatever older sections the file is missing.
+        raise NothingToRoll(
+            f"{common.CHANGELOG} already carries a section for {latest.name}, the "
+            f"latest stable release; nothing to roll."
+        )
     unrolled = unrolled_releases(sections, tags)
-    if not unrolled:
+    if not unrolled:  # pragma: no cover - the missing latest release is unrolled
         raise NothingToRoll(
             f"{common.CHANGELOG} already carries a section for {latest.name}, the "
             f"latest stable release; nothing to roll."

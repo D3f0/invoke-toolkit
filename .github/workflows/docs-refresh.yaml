@@ -196,13 +196,10 @@ jobs:
           # and converges it when it does, so the bot keeps one open pull request.
           git checkout -B bot/docs-refresh "$CHECKED_BASE"
 
-      - name: Refuse a bot branch that holds someone else's commits
+      - name: Read the bot branch before writing
         id: bot-branch
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
           BRANCH: bot/docs-refresh
-          BOT_LOGIN: github-actions[bot]
         run: |
           set -euo pipefail
           observed="$(git ls-remote --heads origin "refs/heads/$BRANCH")"
@@ -224,22 +221,6 @@ jobs:
           if [ "$(git rev-parse "refs/remotes/origin/$BRANCH")" != "$head" ]; then
             echo "::error::$BRANCH moved while it was being read; nothing was written. Re-run the workflow."
             exit 1
-          fi
-          ahead="$(git rev-list --count "refs/remotes/origin/main..refs/remotes/origin/$BRANCH")"
-          if [ "$ahead" -gt 1 ]; then
-            echo "::error::$BRANCH holds $ahead commits beyond main but this workflow writes exactly one. Move or close them before the next run."
-            exit 1
-          fi
-          if [ "$ahead" -eq 1 ]; then
-            # An author string is set by whoever pushes. The commit endpoint
-            # reports GitHub's own attribution, which no pusher can assign.
-            attribution="$(gh api "repos/$REPOSITORY/commits/$head")"
-            login="$(printf '%s' "$attribution" | jq -r '.author.login // ""')"
-            kind="$(printf '%s' "$attribution" | jq -r '.author.type // ""')"
-            if [ "$login" != "$BOT_LOGIN" ] || [ "$kind" != "Bot" ]; then
-              echo "::error::The commit on $BRANCH is not attributed by GitHub to the workflow's bot account. Move or close it before the next run rewrites the branch."
-              exit 1
-            fi
           fi
           printf 'state=present\nhead=%s\n' "$head" >> "$GITHUB_OUTPUT"
 
@@ -264,12 +245,24 @@ jobs:
               and .base.ref == "main"
               and .user.type == "Bot"
               and .user.login == $login) | .number')"
+          # The body this workflow writes records the tree it proposed. A later
+          # run replaces the branch only while the branch still holds that tree.
+          recorded="$(printf '%s' "$pulls" | jq -r \
+            --arg repo "$REPOSITORY" --arg login "$BOT_LOGIN" \
+            '.[] | select(.head.repo.full_name == $repo
+              and .base.ref == "main"
+              and .user.type == "Bot"
+              and .user.login == $login)
+             | (.body // "")
+             | (try capture("docs-refresh tree: (?<tree>[0-9a-f]{40})").tree catch "")' \
+            | head -1)"
           if [ "$total" -eq 0 ]; then
             printf 'state=absent\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           if [ "$total" -eq 1 ] && [ -n "$own" ]; then
-            printf 'state=own\nnumber=%s\n' "$own" >> "$GITHUB_OUTPUT"
+            printf 'state=own\nnumber=%s\ntree=%s\n' "$own" "${recorded:-}" \
+              >> "$GITHUB_OUTPUT"
             exit 0
           fi
           echo "::error::A pull request for $BRANCH is not this workflow's own proposal on main. Close it or move it before the next run writes."
@@ -280,6 +273,10 @@ jobs:
           set -euo pipefail
           git apply --index "$RUNNER_TEMP/docs-refresh/docs-refresh.patch"
           git diff --cached --name-only --no-renames -z > "$RUNNER_TEMP/changed-paths.txt"
+          # The tree this run proposes, recorded in the pull request body so a
+          # later run can tell this branch from one somebody changed.
+          printf '\n<!-- docs-refresh tree: %s -->\n' "$(git write-tree)" \
+            >> "$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
 
       - name: Gate the patch about to be pushed
         run: |
@@ -308,6 +305,7 @@ jobs:
           BRANCH: bot/docs-refresh
           PREVIOUS_STATE: ${{ steps.bot-branch.outputs.state }}
           PREVIOUS_HEAD: ${{ steps.bot-branch.outputs.head }}
+          RECORDED_TREE: ${{ steps.pull-request.outputs.tree }}
         run: |
           set -euo pipefail
           if [ "$PREVIOUS_STATE" = "present" ] \
@@ -318,6 +316,26 @@ jobs:
             echo "This run proposes nothing new; the branch keeps its commit so the open pull request and its review are untouched."
             printf 'changed=false\n' >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          if [ "$PREVIOUS_STATE" = "present" ]; then
+            # A commit's author is set by whoever pushes, so it proves nothing.
+            # The branch is replaced only when nothing can be lost: it is already
+            # merged, or its tree is the one this workflow recorded in its pull
+            # request body. Anything else waits for a person.
+            tree="$(git rev-parse "refs/remotes/origin/$BRANCH^{tree}")"
+            ahead="$(git rev-list --count "refs/remotes/origin/main..refs/remotes/origin/$BRANCH")"
+            if [ "$ahead" -gt 1 ]; then
+              echo "::error::$BRANCH holds $ahead commits beyond main but this workflow writes exactly one. A person must close the proposal and delete the branch before the next run."
+              exit 1
+            fi
+            if git merge-base --is-ancestor "refs/remotes/origin/$BRANCH" refs/remotes/origin/main; then
+              echo "The open proposal is already merged, so replacing its branch loses nothing."
+            elif [ -n "${RECORDED_TREE:-}" ] && [ "$tree" = "$RECORDED_TREE" ]; then
+              echo "The branch still holds exactly the tree this workflow proposed."
+            else
+              echo "::error::$BRANCH holds a commit that this workflow cannot show it wrote: it is not merged and its tree is not the one recorded in its pull request. A person must close the proposal and delete the branch before the next run."
+              exit 1
+            fi
           fi
           # The lease pins the ref this run read, including its absence: a branch
           # created between the read and this push fails the push instead of

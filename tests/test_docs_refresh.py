@@ -290,6 +290,25 @@ def test_rollover_leaves_a_v_prefixed_release_section_alone(repository: Path) ->
     assert "already carries a section for v2026.12.20" in result.stdout
 
 
+def test_rollover_does_not_backfill_an_older_release(repository: Path) -> None:
+    # The latest release is written down but an older tag never was: the approved
+    # rollover covers the latest release, not the history before it.
+    changelog = repository / "CHANGELOG.md"
+    git(repository, "commit", "-q", "--allow-empty", "-m", "an older release")
+    git(repository, "tag", "v2026.12.19")
+    changelog.write_text(
+        SHIPPED_CHANGELOG + "\n## 2026.12.20\n\n- Shipped already\n",
+        encoding="utf-8",
+    )
+    before = changelog.read_text(encoding="utf-8")
+
+    result = script("roll_changelog.py", root=repository)
+
+    assert result.returncode == 0, result.stderr
+    assert changelog.read_text(encoding="utf-8") == before
+    assert "already carries a section for v2026.12.20" in result.stdout
+
+
 def test_rollover_ignores_a_heading_that_names_no_release(repository: Path) -> None:
     # A numeric heading for something that was never tagged must not be read as
     # proof that the release has been rolled.

@@ -56,9 +56,13 @@ merges), or a changelog the rollover will not rewrite without a person.
 
 The `propose` job runs only for `main` and only when a change is available. It
 holds `contents: write` and `pull-requests: write`. It applies the patch to the
-exact commit the check job built and refuses a base that moved since; it refuses
-to rewrite a `bot/docs-refresh` branch that carries commits it did not author; it
-repeats both gates; and it opens or updates its own single pull request with `gh`.
+exact commit the check job built and refuses a base that moved since; it repeats
+both gates; and it opens or updates its own single pull request with `gh`. It
+replaces a `bot/docs-refresh` branch only when nothing can be lost: the branch does
+not exist, it is already merged, or it still holds the tree the workflow recorded
+in its pull request body. A commit's author string belongs to whoever pushed it,
+so any other branch state waits for a person to close the proposal and delete the
+branch.
 When a run proposes the same content as the open pull request, it leaves the
 branch and that review alone instead of replacing the commit. It never merges,
 never pushes to `main`, and uses no third-party action or Pages, PyPI or personal
