@@ -3,9 +3,10 @@
 The docs refresh workflow may make exactly one documentation edit by itself: when
 the latest stable tag shipped entries that still sit under ``Unreleased``, this
 moves those entries under ``## YYYY.M.D`` and leaves every later entry alone. It
-writes nothing when the section already exists, defers to a person when a beta
-release is the newest tag or when an entry was renamed after the tag, and never
-guesses. Standard library only.
+writes nothing when the section already exists, and defers to a person rather
+than guessing: a beta newer than the latest stable, an entry renamed after the
+tag, an entry repeated more often than the release shipped it, or two stable
+releases the changelog has not rolled yet. Standard library only.
 """
 
 from __future__ import annotations
@@ -43,28 +44,24 @@ def defers_to_a_person(newest: common.ReleaseTag, stable: common.ReleaseTag) -> 
     return newest.beta and newest.sort_key[0] > stable.sort_key[0]
 
 
-def refuse_renames(
-    shipped: set[str], working: list[common.Group], stable: common.ReleaseTag
+def refuse_ambiguous_match(
+    match: common.Match, stable: common.ReleaseTag
 ) -> None:
-    """Raise Deferred unless every entry the tag shipped still matches word for word."""
-    written = {entry.identity for group in working for entry in group.entries}
-    unmatched = sorted(shipped - written)
-    if unmatched:
-        listed = "\n".join(f"  {identity[:120]}" for identity in unmatched)
+    """Raise Deferred unless the release's entries match the changelog one for one."""
+    if match.missing:
+        listed = "\n".join(f"  {identity}" for identity in match.missing)
         raise Deferred(
             f"The changelog no longer matches every entry shipped in {stable.name} "
-            f"under 'Unreleased' word for word. Treat the rest as renamed and roll "
+            f"under 'Unreleased', group by group and word for word; roll the "
+            f"changelog by hand:\n{listed}"
+        )
+    if match.repeated:
+        listed = "\n".join(f"  {identity}" for identity in match.repeated)
+        raise Deferred(
+            f"'Unreleased' holds entries more often than {stable.name} shipped "
+            f"them, so the rollover cannot tell a copy from a later entry. Roll "
             f"the changelog by hand:\n{listed}"
         )
-
-
-def split_group(
-    group: common.Group, shipped: set[str]
-) -> tuple[list[common.Entry], list[common.Entry]]:
-    """Split one group's entries into the ones the tag shipped and the rest."""
-    taken = [entry for entry in group.entries if entry.identity in shipped]
-    kept = [entry for entry in group.entries if entry.identity not in shipped]
-    return taken, kept
 
 
 def partition(
@@ -82,17 +79,30 @@ def partition(
             "changelog by hand."
         )
 
-    shipped = {entry.identity for group in released for entry in group.entries}
-    refuse_renames(shipped, working, stable)
-    moved: list[common.Group] = []
-    remaining: list[common.Group] = []
-    for group in working:
-        taken, kept = split_group(group, shipped)
-        if taken:
-            moved.append(common.Group(group.name, taken))
-        if kept:
-            remaining.append(common.Group(group.name, kept))
-    return moved, remaining
+    match = common.match_shipped(released, working)
+    refuse_ambiguous_match(match, stable)
+    return match.moved, match.remaining
+
+
+def unrolled_releases(
+    sections: list[common.Section], tags: list[common.ReleaseTag]
+) -> list[common.ReleaseTag]:
+    """Stable releases newer than the newest section, which still need a heading."""
+    rolled = [
+        key
+        for key in (
+            common.version_key(section.heading)
+            for section in sections
+            if section.heading is not None
+        )
+        if key is not None
+    ]
+    newest = max(rolled, default=None)
+    return [
+        tag
+        for tag in tags
+        if not tag.beta and (newest is None or tag.sort_key[0] > newest)
+    ]
 
 
 def plan(root: Path) -> Plan:
@@ -102,16 +112,10 @@ def plan(root: Path) -> Plan:
     ::class:`Deferred` when a person must decide; both leave the file untouched.
     """
     tags = common.release_tags(root)
-    stable = common.newest_stable(tags)
-    if stable is None:
+    latest = common.newest_stable(tags)
+    if latest is None:
         raise NothingToRoll(
             "No stable calendar release tag exists yet; nothing to roll."
-        )
-    if defers_to_a_person(tags[0], stable):
-        raise NothingToRoll(
-            f"The newest tag {tags[0].name} is a prerelease, newer than the latest "
-            f"stable release {stable.name}. Entries are left for a person until a "
-            f"stable release ships."
         )
 
     changelog = root / common.CHANGELOG
@@ -119,12 +123,28 @@ def plan(root: Path) -> Plan:
         raise Deferred(f"{common.CHANGELOG} is missing")
     sections = common.split_sections(changelog.read_text(encoding="utf-8"))
     unreleased = common.unreleased_section(sections)
-    if common.find_section(sections, stable.version) or common.find_section(
-        sections, stable.name
-    ):
+    unrolled = unrolled_releases(sections, tags)
+    if not unrolled:
         raise NothingToRoll(
-            f"{common.CHANGELOG} already has a '## {stable.version}' section; "
-            f"nothing to roll."
+            f"{common.CHANGELOG} already carries a section for {latest.name}, the "
+            f"latest stable release; nothing to roll."
+        )
+    if len(unrolled) > 1:
+        # Two stable releases can land between two weekly runs, each publishing the
+        # entries Unreleased still holds. Choosing one would credit the other's
+        # entries to it, so the changelog waits for a person.
+        listed = ", ".join(tag.name for tag in reversed(unrolled))
+        raise Deferred(
+            f"Several stable releases ({listed}) shipped entries that 'Unreleased' "
+            f"still holds, so the rollover cannot tell which release an entry "
+            f"belongs to. Roll the changelog by hand."
+        )
+    stable = unrolled[0]
+    if defers_to_a_person(tags[0], stable):
+        raise NothingToRoll(
+            f"The newest tag {tags[0].name} is a prerelease, newer than the latest "
+            f"stable release {stable.name}. Entries are left for a person until a "
+            f"stable release ships."
         )
 
     moved, remaining = partition(root, stable, unreleased)

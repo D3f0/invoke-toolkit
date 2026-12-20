@@ -271,7 +271,7 @@ def test_rollover_changes_nothing_when_the_release_section_exists(
 
     assert result.returncode == 0, result.stderr
     assert changelog.read_text(encoding="utf-8") == rolled
-    assert "already has a '## 2026.12.20' section" in result.stdout
+    assert "already carries a section for v2026.12.20" in result.stdout
 
 
 def test_rollover_refuses_a_renamed_entry_and_writes_nothing(repository: Path) -> None:
@@ -305,6 +305,81 @@ def test_rollover_reports_a_prerelease_without_moving_entries(repository: Path) 
     assert "prerelease" in result.stdout
 
 
+def test_rollover_defers_on_an_entry_repeated_under_unreleased(repository: Path) -> None:
+    # The release published the entry once; the changelog now holds it twice, and
+    # moving both would credit a later copy to the release.
+    changelog = repository / "CHANGELOG.md"
+    changelog.write_text(
+        SHIPPED_CHANGELOG.replace(
+            "- Second shipped entry\n",
+            "- Second shipped entry\n\n- Second shipped entry\n",
+        ),
+        encoding="utf-8",
+    )
+    before = changelog.read_text(encoding="utf-8")
+
+    result = script("roll_changelog.py", root=repository)
+
+    assert result.returncode != 0
+    assert changelog.read_text(encoding="utf-8") == before
+    assert "more often than v2026.12.20 shipped" in result.stderr
+
+
+def test_rollover_defers_when_two_stable_releases_are_unrolled(
+    repository: Path,
+) -> None:
+    # Two releases in one week publish the same Unreleased entries; rolling them
+    # under the newer one would credit the older release's work to it.
+    changelog = repository / "CHANGELOG.md"
+    git(repository, "commit", "-q", "--allow-empty", "-m", "second release")
+    git(repository, "tag", "v2026.12.21")
+    before = changelog.read_text(encoding="utf-8")
+
+    result = script("roll_changelog.py", root=repository)
+
+    assert result.returncode != 0
+    assert changelog.read_text(encoding="utf-8") == before
+    assert "Several stable releases (v2026.12.20, v2026.12.21)" in result.stderr
+
+
+def test_freshness_report_matches_entries_inside_their_release_group(
+    repository: Path, tmp_path: Path
+) -> None:
+    # An entry moved to another group is not counted as the release's own: the
+    # rollover stops for a person instead of crediting it to the release.
+    (repository / "CHANGELOG.md").write_text(
+        SHIPPED_CHANGELOG.replace(
+            "### Fixed\n\n- A fix shipped in the release\n", ""
+        ).replace(
+            "- Second shipped entry\n",
+            "- Second shipped entry\n\n- A fix shipped in the release\n",
+        ),
+        encoding="utf-8",
+    )
+
+    result = report(repository, snapshot(tmp_path, (1, "first"), (2, "second")))
+
+    assert result.returncode == 0, result.stderr
+    assert "2 entries released in v2026.12.20 still sit under 'Unreleased'" in result.stdout
+
+
+def test_only_canonical_calendar_tags_are_read() -> None:
+    # The helpers read tags by name, so only the spelling release_version.py
+    # produces may become a release; a padded or impossible date is no release.
+    sys.path.insert(0, str(SCRIPTS))
+    try:
+        import docs_refresh_common as common
+    finally:
+        sys.path.remove(str(SCRIPTS))
+
+    assert common.parse_tag("v2026.12.20").name == "v2026.12.20"
+    assert common.parse_tag("v2026.12.21b1").beta is True
+    assert common.parse_tag("v2026.12.20b0") is None
+    assert common.parse_tag("v2026.2.05") is None
+    assert common.parse_tag("v2026.02.30") is None
+    assert common.parse_tag("v0.0.78") is None
+
+
 # The approved pipeline may write only documentation; every other path must be refused.
 @pytest.mark.parametrize(
     "path", ["docs/index.md", "docs/guides/plugins.md", "README.md", "CHANGELOG.md"]
@@ -322,6 +397,41 @@ def test_write_gate_accepts_documentation_paths(tmp_path: Path, path: str) -> No
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_write_gate_reads_a_null_delimited_path_list(tmp_path: Path) -> None:
+    # git writes the list NUL-delimited so a rename keeps both sides; the gate
+    # must read every entry, not the first line.
+    changed = tmp_path / "changed.txt"
+    changed.write_bytes(b"CHANGELOG.md\0docs/guides/renamed.md\0")
+
+    result = script(
+        "check_docs_freshness.py",
+        "gate-paths",
+        "--paths-from",
+        str(changed),
+        root=tmp_path,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_write_gate_refuses_the_removed_side_of_a_rename(tmp_path: Path) -> None:
+    changed = tmp_path / "changed.txt"
+    changed.write_bytes(
+        b"docs/guides/old.md\0src/invoke_toolkit/program/program.py\0"
+    )
+
+    result = script(
+        "check_docs_freshness.py",
+        "gate-paths",
+        "--paths-from",
+        str(changed),
+        root=tmp_path,
+    )
+
+    assert result.returncode == 1
+    assert "src/invoke_toolkit/program/program.py" in result.stderr
 
 
 @pytest.mark.parametrize(

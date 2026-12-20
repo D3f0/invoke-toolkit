@@ -95,14 +95,6 @@ def line_of(text: str, position: int) -> int:
     return text.count("\n", 0, position) + 1
 
 
-def version_key(version: str) -> tuple[int, ...] | None:
-    """A comparable numeric key for a dotted version, or None when it is not one."""
-    parts = version.split(".")
-    if not all(part.isdigit() for part in parts):
-        return None
-    return tuple(int(part) for part in parts)
-
-
 def check_improvement_index(
     root: Path, merged: list[MergedPull], findings: Findings
 ) -> None:
@@ -192,16 +184,11 @@ def check_changelog(root: Path, findings: Findings) -> None:
             f"Changelog: the release sections could not be read: {error}"
         )
         return
-    shipped = {entry.identity for group in released for entry in group.entries}
-    stale = [
-        entry.identity
-        for group in working
-        for entry in group.entries
-        if entry.identity in shipped
-    ]
-    if stale:
+    match = common.match_shipped(released, working)
+    if match.shipped_count:
         findings.finding.append(
-            f"Changelog: {len(stale)} entr{'y' if len(stale) == 1 else 'ies'} released in "
+            f"Changelog: {match.shipped_count} "
+            f"entr{'y' if match.shipped_count == 1 else 'ies'} released in "
             f"{stable.name} still sit under 'Unreleased'."
         )
 
@@ -221,12 +208,12 @@ def check_extras_and_floors(root: Path, findings: Findings) -> None:
     project = tomllib.loads(read_text(pyproject)).get("project", {})
     extras = set(project.get("optional-dependencies", {}))
     floor_match = FLOOR.search(str(project.get("requires-python", "")))
-    project_floor = version_key(floor_match.group(1)) if floor_match else None
+    project_floor = common.version_key(floor_match.group(1)) if floor_match else None
     try:
         stable = common.newest_stable(common.release_tags(root))
     except common.RefreshError:
         stable = None
-    release_floor = version_key(stable.version) if stable else None
+    release_floor = common.version_key(stable.version) if stable else None
 
     for page in documentation_pages(root):
         text = read_text(page)
@@ -235,7 +222,7 @@ def check_extras_and_floors(root: Path, findings: Findings) -> None:
             claimed = FLOOR.search(match.group(1))
             if not claimed or project_floor is None:
                 continue
-            if version_key(claimed.group(1)) < project_floor:
+            if common.version_key(claimed.group(1)) < project_floor:
                 findings.finding.append(
                     f"Version floors: {relative}:{line_of(text, match.start())} requires "
                     f"Python {claimed.group(1)}, below the project's "
@@ -254,7 +241,7 @@ def check_extras_and_floors(root: Path, findings: Findings) -> None:
                     f"does not define."
                 )
         for match in PACKAGE_FLOOR_CLAIM.finditer(text):
-            claimed = version_key(match.group(1))
+            claimed = common.version_key(match.group(1))
             if claimed and release_floor and claimed > release_floor:
                 findings.finding.append(
                     f"Version floors: {relative}:{line_of(text, match.start())} asks for "
@@ -354,15 +341,18 @@ def release_keywords(title: str, body: str) -> list[str]:
 
 
 def read_paths(source: list[str]) -> list[str]:
-    """Read path lists from files, or from standard input for ``-``."""
+    """Read path lists from files, or from standard input for ``-``.
+
+    The workflow writes the list NUL-delimited, so a rename stays two paths and a
+    name holding a newline stays one path. A hand-written line list still reads.
+    """
     paths: list[str] = []
     for name in source:
-        if name == "-":
-            paths.extend(line.strip() for line in sys.stdin if line.strip())
+        content = sys.stdin.read() if name == "-" else read_text(Path(name))
+        if "\0" in content:
+            paths.extend(part for part in content.split("\0") if part)
             continue
-        paths.extend(
-            line.strip() for line in read_text(Path(name)).splitlines() if line.strip()
-        )
+        paths.extend(line.strip() for line in content.splitlines() if line.strip())
     return paths
 
 

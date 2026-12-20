@@ -25,9 +25,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
+      # The merged pull-request snapshot reads the pull-request endpoint, whose
+      # authenticated read permission is separate from the repository contents.
       contents: read
+      pull-requests: read
     outputs:
       changed: ${{ steps.patch.outputs.changed }}
+      base: ${{ steps.base.outputs.sha }}
     steps:
       - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,6 +39,13 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Record the checked commit
+        # The strict build below covers this commit's tree. The propose job
+        # applies the patch only here, so the tree that passed is the tree the
+        # pull request contains.
+        id: base
+        run: printf 'sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
@@ -74,7 +85,9 @@ jobs:
       - name: Collect the changed paths
         run: |
           git add --all
-          git diff --cached --name-only > "$RUNNER_TEMP/changed-paths.txt"
+          # --no-renames keeps both sides of a rename: a move out of src/ must
+          # show the path it leaves, which rename detection would hide.
+          git diff --cached --name-only --no-renames -z > "$RUNNER_TEMP/changed-paths.txt"
 
       - name: Gate the changed paths
         run: |
@@ -168,34 +181,65 @@ jobs:
           name: docs-refresh
           path: ${{ runner.temp }}/docs-refresh
 
+      - name: Refuse a patch built on a base that moved
+        env:
+          CHECKED_BASE: ${{ needs.check.outputs.base }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          current="$(git rev-parse refs/remotes/origin/main)"
+          if [ "$current" != "$CHECKED_BASE" ]; then
+            echo "::error::main moved from ${CHECKED_BASE} to ${current} after the check job built its tree, so this patch was never built or checked. Re-run the workflow."
+            exit 1
+          fi
+          # -B from the checked commit creates the branch when it does not exist
+          # and converges it when it does, so the bot keeps one open pull request.
+          git checkout -B bot/docs-refresh "$CHECKED_BASE"
+
       - name: Refuse a bot branch that holds someone else's commits
         id: bot-branch
         env:
           BRANCH: bot/docs-refresh
+          BOT: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
           set -euo pipefail
-          bot='41898282+github-actions[bot]@users.noreply.github.com'
-          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
-            git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
-            head="$(git rev-parse --verify "refs/remotes/origin/$BRANCH")"
-            printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-            foreign="$(git log --format='%ae %ce' \
-              "refs/remotes/origin/main..refs/remotes/origin/$BRANCH" \
-              | grep -v -F -x -e "$bot $bot" || true)"
-            if [ -n "$foreign" ]; then
-              echo "::error::The $BRANCH branch carries commits this workflow did not author. Move or close them before the next run rewrites the branch."
+          observed="$(git ls-remote --heads origin "refs/heads/$BRANCH")"
+          if [ -z "$observed" ]; then
+            printf 'state=absent\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ref="$(printf '%s\n' "$observed" | cut -f2)"
+          head="$(printf '%s\n' "$observed" | cut -f1)"
+          if [ "$ref" != "refs/heads/$BRANCH" ]; then
+            echo "::error::The remote answered with '$ref' for $BRANCH; the workflow writes no other ref."
+            exit 1
+          fi
+          git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          # A git failure here stops the job: an unread branch is never treated
+          # as this workflow's own.
+          if [ "$(git rev-parse "refs/remotes/origin/$BRANCH")" != "$head" ]; then
+            echo "::error::$BRANCH moved while it was being read; nothing was written. Re-run the workflow."
+            exit 1
+          fi
+          ahead="$(git rev-list --count "refs/remotes/origin/main..refs/remotes/origin/$BRANCH")"
+          if [ "$ahead" -gt 1 ]; then
+            echo "::error::$BRANCH holds $ahead commits beyond main but this workflow writes exactly one. Move or close them before the next run."
+            exit 1
+          fi
+          if [ "$ahead" -eq 1 ]; then
+            identities="$(git log --format='%ae %ce' "refs/remotes/origin/main..refs/remotes/origin/$BRANCH")"
+            if ! printf '%s\n' "$identities" | grep -q -F -x -- "$BOT $BOT"; then
+              echo "::error::The commit on $BRANCH is not authored and committed by the workflow's bot identity. Move or close it before the next run rewrites the branch."
               exit 1
             fi
           fi
+          printf 'state=present\nhead=%s\n' "$head" >> "$GITHUB_OUTPUT"
 
-      - name: Apply the patch to a branch from main
+      - name: Apply the patch to the checked tree
         run: |
           set -euo pipefail
-          # -B from main creates the branch when it does not exist and converges
-          # it when it does, so the bot keeps exactly one open pull request.
-          git checkout -B bot/docs-refresh origin/main
           git apply --index "$RUNNER_TEMP/docs-refresh/docs-refresh.patch"
-          git diff --cached --name-only > "$RUNNER_TEMP/changed-paths.txt"
+          git diff --cached --name-only --no-renames -z > "$RUNNER_TEMP/changed-paths.txt"
 
       - name: Gate the patch about to be pushed
         run: |
@@ -221,10 +265,19 @@ jobs:
       - name: Push the bot branch
         env:
           BRANCH: bot/docs-refresh
+          PREVIOUS_STATE: ${{ steps.bot-branch.outputs.state }}
           PREVIOUS_HEAD: ${{ steps.bot-branch.outputs.head }}
         run: |
           set -euo pipefail
-          if [ -n "${PREVIOUS_HEAD:-}" ]; then
+          if [ "$PREVIOUS_STATE" = "present" ] \
+            && [ "$(git rev-parse "refs/remotes/origin/$BRANCH^{tree}")" \
+              = "$(git rev-parse 'HEAD^{tree}')" ] \
+            && [ "$(git rev-parse "refs/remotes/origin/$BRANCH^")" \
+              = "$(git rev-parse 'HEAD^')" ]; then
+            echo "This run proposes nothing new; the branch keeps its commit so the open pull request and its review are untouched."
+            exit 0
+          fi
+          if [ "$PREVIOUS_STATE" = "present" ]; then
             git push \
               --force-with-lease="refs/heads/$BRANCH:$PREVIOUS_HEAD" \
               origin "HEAD:refs/heads/$BRANCH"
@@ -240,11 +293,20 @@ jobs:
           set -euo pipefail
           title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
           body="$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
-          number="$(gh pr list --head "$BRANCH" --state open --json number \
-            --jq '.[0].number // empty')"
-          if [ -n "$number" ]; then
-            gh pr edit "$number" --title "$title" --body-file "$body"
-            printf 'Updated pull request #%s.\n' "$number"
+          total="$(gh pr list --head "$BRANCH" --state open --json number \
+            --jq 'length')"
+          own="$(gh pr list --head "$BRANCH" --state open \
+            --json number,isCrossRepository,baseRefName,author \
+            --jq '[.[] | select(.isCrossRepository == false
+              and .baseRefName == "main"
+              and .author.is_bot == true
+              and .author.login == "github-actions[bot]") | .number] | join(" ")')"
+          if [ "$total" = "1" ] && [ -n "$own" ]; then
+            gh pr edit "$own" --title "$title" --body-file "$body"
+            printf 'Updated pull request #%s.\n' "$own"
+          elif [ "$total" != "0" ]; then
+            echo "::error::A pull request for $BRANCH is not this workflow's own proposal on main. Close it or move it before the next run edits it."
+            exit 1
           else
             gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" \
               || {

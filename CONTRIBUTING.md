@@ -40,24 +40,33 @@ access token.
 runs every Monday at 06:17 UTC and on manual dispatch, and it is a separate
 workflow so the Pages deployment tokens never reach a job that can write.
 
-The `check` job holds `contents: read` only. It reports documentation drift to
-the run summary, rolls the changelog, and runs the strict build and the spelling
-check on the tree the pull request would contain. That ordering matters:
-a pull request opened with `GITHUB_TOKEN` does not start its own
+The `check` job is read-only: it holds `contents: read` and `pull-requests: read`,
+the second for the merged pull-request snapshot it compares the index against. It
+writes no repository data. It reports documentation drift to the run summary and
+to the proposed pull request body, rolls the changelog, and runs the strict build
+and the spelling check on the tree the pull request would contain. That ordering
+matters: a pull request opened with `GITHUB_TOKEN` does not start its own
 `pull_request` workflows until a maintainer approves the run, so `docs.yaml`
-cannot be its only check. Staleness never fails this job; only two gates do —
-a changed path outside `docs/`, `README.md` and `CHANGELOG.md`, and pull request
-text carrying a `[release …]` or `[bump …]` keyword, which would request a release
-when the pull request merges.
+cannot be its only check. Drift on its own never fails the job: a stale index row
+or a version floor is a line in the report. The job fails only when one of its own
+checks fails — the strict build, the spelling check, a changed path outside
+`docs/`, `README.md` and `CHANGELOG.md`, pull request text carrying a `[release …]`
+or `[bump …]` keyword (which would request a release when the pull request
+merges), or a changelog the rollover will not rewrite without a person.
 
 The `propose` job runs only for `main` and only when a change is available. It
-holds `contents: write` and `pull-requests: write`, refuses to rewrite a
-`bot/docs-refresh` branch that carries commits it did not author, applies the
-patch, repeats both gates, and opens or updates one pull request with `gh`. It
-never merges, never pushes to `main`, and uses no third-party action or Pages,
-PyPI or personal token for its writes. Opening that pull request needs a
-repository administrator to enable **Settings → Actions → General → Allow GitHub
-Actions to create pull requests**; until then the `propose` job fails with that
+holds `contents: write` and `pull-requests: write`. It applies the patch to the
+exact commit the check job built and refuses a base that moved since; it refuses
+to rewrite a `bot/docs-refresh` branch that carries commits it did not author; it
+repeats both gates; and it opens or updates its own single pull request with `gh`.
+When a run proposes the same content as the open pull request, it leaves the
+branch and that review alone instead of replacing the commit. It never merges,
+never pushes to `main`, and uses no third-party action or Pages, PyPI or personal
+token for its writes. Opening the pull request depends on the repository-wide
+setting **Settings → Actions → General → Allow GitHub Actions to create and
+approve pull requests**, which covers creation and approval in one switch. It is
+off here: until a repository administrator turns it on, once the safeguards above
+are in place and are the reason to turn it on, the `propose` job stops with that
 message and the run summary still carries the report.
 
 The helper scripts are standard-library Python and run from the repository root:
@@ -68,9 +77,13 @@ python3 scripts/check_docs_freshness.py report --merged-prs merged-prs.json
 ```
 
 `roll_changelog.py` moves exactly the entries the latest stable tag shipped under
-its `## YYYY.M.D` heading and leaves later entries under `Unreleased`. It writes
-nothing when the section already exists, and exits non-zero without writing when
-an entry was renamed after the tag or when a prerelease is the newest tag.
+its `## YYYY.M.D` heading and leaves later entries under `Unreleased`. An entry
+matches only inside its own `###` group and only as often as the release shipped
+it. It writes nothing when the section already exists, and exits non-zero without
+writing when it cannot tell an entry's release: a renamed entry, an entry repeated
+more often than the release shipped it, or two stable releases still waiting for a
+heading. A prerelease newer than the latest stable release only postpones the
+roll: the script says so and exits zero.
 `check_docs_freshness.py report` compares the improvement index with a merged
 pull-request snapshot and checks changelog coverage, documented extras and version
 floors; it reports drift and never fails on it. Its `gate-paths` and `gate-text`

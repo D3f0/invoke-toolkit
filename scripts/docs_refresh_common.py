@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import release_version
+
 CHANGELOG = "CHANGELOG.md"
 IMPROVEMENTS_INDEX = "docs/reference/improvements.md"
-TAG_PATTERN = re.compile(r"^v(\d{4})\.(\d{1,2})\.(\d{1,2})(?:b([1-9][0-9]*))?$")
 RELEASE_HEADING = re.compile(r"^##\s+(.+?)\s*$")
 GROUP_HEADING = re.compile(r"^###\s+(.+?)\s*$")
 
@@ -39,17 +41,24 @@ class ReleaseTag:
 
 
 def parse_tag(name: str) -> ReleaseTag | None:
-    """Return the calendar tag ``name`` describes, or None for any other tag."""
-    match = TAG_PATTERN.fullmatch(name)
-    if not match:
+    """Return the calendar tag ``name`` describes, or None for any other tag.
+
+    The name is kept exactly as the repository spells it: the helpers read that
+    ref, so a normalised spelling would name a tag that does not exist.
+    """
+    version = release_version.canonical_version(name)
+    if version is None:
         return None
-    year, month, day, beta = match.groups()
-    version = f"{int(year)}.{int(month)}.{int(day)}"
-    return ReleaseTag(
-        name=f"v{version}{'b' + beta if beta else ''}",
-        version=version,
-        beta=beta is not None,
-    )
+    release, _, beta = version.partition("b")
+    return ReleaseTag(name=name, version=release, beta=bool(beta))
+
+
+def version_key(version: str) -> tuple[int, ...] | None:
+    """A comparable numeric key for a dotted version, or None when it is not one."""
+    parts = version.split(".")
+    if not all(part.isdigit() for part in parts):
+        return None
+    return tuple(int(part) for part in parts)
 
 
 def git(root: Path, *arguments: str) -> str:
@@ -180,6 +189,66 @@ def parse_groups(section: Section) -> tuple[list[str], list[Group]]:
                 f"move safely: {line.strip()[:80]}"
             )
     return intro, groups
+
+
+@dataclass(frozen=True)
+class Match:
+    """Which Unreleased entries one release shipped, paired entry by entry."""
+
+    moved: list[Group]
+    remaining: list[Group]
+    repeated: list[str]
+    missing: list[str]
+
+    @property
+    def shipped_count(self) -> int:
+        """How many Unreleased entries the release is still owed a heading for."""
+        return sum(len(group.entries) for group in self.moved)
+
+
+def match_shipped(released: list[Group], working: list[Group]) -> Match:
+    """Pair Unreleased entries with the entries a release published there.
+
+    A bullet matches only inside its own ``###`` group, and only as many times as
+    the release shipped it. A duplicate, or a bullet moved to another group, is
+    therefore never credited to the release; it is reported in ``repeated`` (or
+    left unmatched in the working copy) so a person decides.
+    """
+    def label(group_name: str, entry: Entry) -> str:
+        """The bullet without its marker, for a message a person reads."""
+        text = entry.identity
+        marker = text[:2] if text.startswith(("- ", "* ")) else ""
+        return f"{group_name}: {text[len(marker) :][:120]}"
+
+    budget = Counter(
+        (group.name, entry.identity) for group in released for entry in group.entries
+    )
+    shipped = set(budget)
+    moved: list[Group] = []
+    remaining: list[Group] = []
+    repeated: list[str] = []
+    for group in working:
+        taken: list[Entry] = []
+        kept: list[Entry] = []
+        for entry in group.entries:
+            key = (group.name, entry.identity)
+            if budget[key] > 0:
+                budget[key] -= 1
+                taken.append(entry)
+                continue
+            if key in shipped:
+                repeated.append(label(group.name, entry))
+            kept.append(entry)
+        if taken:
+            moved.append(Group(group.name, taken))
+        if kept:
+            remaining.append(Group(group.name, kept))
+    missing = sorted(
+        f"{name}: {identity[:120]}"
+        for (name, identity), count in budget.items()
+        if count > 0
+    )
+    return Match(moved, remaining, repeated, missing)
 
 
 def render_section_body(groups: list[Group]) -> list[str]:
