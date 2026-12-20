@@ -33,7 +33,7 @@ def report(ctx: Context) -> None:
 ```
 
 ```sh
-uv run intk report
+intk report
 ```
 
 Rich markup is for trusted formatting, not an output serialization format. For machine results use [explicit JSON output](../agents/index.md#own-the-task-output-contract). `autoprint=True` prints a returned string or `Path` as plain text and other values through Rich; returning a dict does not guarantee JSON ([PR #36](https://github.com/D3f0/invoke-toolkit/pull/36)).
@@ -68,7 +68,7 @@ def progress(ctx: Context) -> None:
 ```
 
 ```sh
-uv run intk progress
+intk progress
 ```
 
 Nested `ctx.status()` blocks reuse and update the current status object rather than creating independent stacked displays. A status message is progress feedback; it does not itself validate that the underlying work succeeded.
@@ -80,8 +80,8 @@ Nested `ctx.status()` blocks reuse and update the current status object rather t
 Using the `progress` task above:
 
 ```sh
-uv run intk --show-command-output progress
-uv run intk -O progress
+intk --show-command-output progress
+intk -O progress
 ```
 
 During an active status block the synchronous Toolkit runner feeds subprocess stdout and stderr lines into the panel. The display is **transient** and disappears when the status ends. The panel is not a complete captured log, persistent output file or universal streaming interface.
@@ -95,8 +95,8 @@ This example is synchronous. Native [async subprocess execution](../guides/async
 Status control was introduced in [PR #19](https://github.com/D3f0/invoke-toolkit/pull/19), with the `--ds` spelling and shell initialization support in [PR #25](https://github.com/D3f0/invoke-toolkit/pull/25).
 
 ```sh
-uv run intk --disable-status progress
-uv run intk --ds progress
+intk --disable-status progress
+intk --ds progress
 ```
 
 Or set the default in `invoke.yaml`:
@@ -108,7 +108,7 @@ disable_status: true
 For one invocation in a POSIX shell:
 
 ```sh
-INVOKE_DISABLE_STATUS=1 uv run intk progress
+INVOKE_DISABLE_STATUS=1 intk progress
 ```
 
 Disabling status removes animation but does **not** silence status entirely: the disabled implementation prints entry and exit messages. It also does not make arbitrary task output JSON. Use it around breakpoints, REPL work or noninteractive execution where live updates are distracting.

@@ -1,38 +1,26 @@
 # Python tasks for humans and AI agents
 
-**Invoke Toolkit extends [Invoke](https://www.pyinvoke.org/) with a `rich`er terminal interface, 
-extended terminal completion and plugin management.** 
-It adapts the base library to be Python script PEP723 + uv shebang friendly, adding a new CLI entrypoint
-called `inkt` that can auto-install a more comprehensive shell completion. You can still use invoke_toolkit
-as invoke but most of the quality of life improvements are on the new modalities.
+**Invoke Toolkit extends [Invoke](https://www.pyinvoke.org/) with a richer terminal interface,
+extended shell completion and plugin management.** The `intk` CLI runs project
+tasks and supports standalone [PEP 723](https://peps.python.org/pep-0723/) scripts.
 
 
 ## Quickstart
 
-1. Install [uv](https://docs.astral.sh/uv/) installed, 
-2. Run `invoke-toolkit` as a tool:
-
-
-```sh
-uv tool run invoke-toolkit -x create.script --name tasks.py
-```
-
-Save this complete `tasks.py`:
-
-```python
-from invoke_toolkit import Context, task
-
-
-@task
-def hello(ctx: Context, name: str = "toolkit") -> None:
-    """Greet a person or automation client."""
-    print(f"Hello, {name}!")
-```
+Install [uv](https://docs.astral.sh/uv/), then generate a standalone task file in
+an empty directory and run it:
 
 ```sh
-uv run intk --list
-uv run intk hello --name toolkit
+uvx invoke-toolkit@latest -x create.script --name tasks.py
+uv run --script tasks.py --list
+uv run --script tasks.py hello-world
 ```
+
+The generated file declares its Python requirement and dependencies inline using
+PEP 723. It needs no project setup or separate Toolkit installation.
+
+For an `intk` CLI on your `PATH`, run `uv tool install invoke-toolkit`. To
+write a task instead of generating one, follow the [complete quickstart](getting-started/quickstart.md).
 
 [Installation choices](getting-started/installation.md) · [Complete quickstart](getting-started/quickstart.md) · [From Invoke](getting-started/from-invoke.md)
 
@@ -83,12 +71,12 @@ In a Git-managed file, `--list-changed` shows new or updated definitions compare
 
 ## For AI agents: explicit command contracts
 
-Discover with `--list --list-format json`, inspect each task's help, then run only the intended task with explicit arguments. Authors can reserve stdout for JSON results and stderr for diagnostics.
+Discover with `--list --list-format json`, inspect each task's help, then run only the intended task with explicit arguments. With the persistent CLI and the quickstart’s handwritten `hello` task, run the commands below. Authors can reserve stdout for JSON results and stderr for diagnostics.
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --help hello
-uv run intk --disable-status hello --name agent
+intk --list --list-format json
+intk --help hello
+intk --disable-status hello --name agent
 ```
 
 JSON discovery is not universal JSON output. Task code owns execution output, and help/listing import modules and execute their top-level statements. Toolkit does not provide an MCP server, a sandbox or permission enforcement.
@@ -109,6 +97,6 @@ JSON discovery is not universal JSON output. Task code owns execution output, an
 | Subprocesses, output redaction and process titles | [Execution](guides/execution.md) |
 | Package templates and provider packages | [Packages](guides/packages.md) |
 
-[CLI reference](reference/cli.md) · [Public API reference](reference/api.md) · [Troubleshooting](reference/troubleshooting.md) · [Complete merged-PR improvement map](reference/improvements.md)
+[CLI reference](reference/cli.md) · [Public API reference](reference/api.md) · [Troubleshooting](reference/troubleshooting.md) · [Merged-PR improvement index](reference/improvements.md)
 
 These guides describe current `main`; a previously installed release may lag recently merged changes. Runtime support is Python 3.11+, Invoke 3.0.3+ and Rich 13+. See [installation](getting-started/installation.md) for release and source-checkout workflows.

@@ -1,15 +1,12 @@
 import json
-import re
 import shlex
 import subprocess
-import sys
 from pathlib import Path
 from shutil import which
 from typing import Annotated, Any, cast
 
 from invoke.runners import Result
 from invoke.util import debug
-from rich.prompt import Prompt
 
 from invoke_toolkit import Context, task
 from invoke_toolkit.extensions.uv_tools import active_tool, installed_plugins
@@ -173,70 +170,10 @@ def test(
 
 
 @task()
-def release(ctx: Context, skip_sync: bool = False) -> None:
-    """
-    Tags (if the git repo is [bold]clean[/bold]) proposing the next tag
-    Pushes the tag to [bold]github[/bold]
-    Creates a release
-    """
-    if not skip_sync:
-        with ctx.status("Syncing tags 🏷️ "):
-            ctx.run("git fetch --tags")
-
-    with ctx.status("Getting existing tags 👀 "):
-        git_status = cast(
-            Result,
-            ctx.run("git status --porcelain ", warn=True, hide=not ctx.config.run.echo),
-        )
-    if git_status.stdout:
-        sys.exit(f"The repo has changes: \n{git_status.stdout}")
-    tag_list = cast(
-        Result,
-        ctx.run(
-            "git tag --sort=-creatordate | sed -e 's/^v//g' | sort -r",
-            hide=not ctx.config.run.echo,
-        ),
-    )
-    tags = [tag.strip("v") for tag in tag_list.stdout.splitlines()]
-
-    def compare(dotted_version: str) -> tuple[int, int, int]:
-        major, minor, patch, *_ = dotted_version.split(".")
-        return int(major), int(minor), int(patch)
-
-    tags.sort(key=compare, reverse=True)
-
-    most_recent_tag, *_rest = tags
-    major_minor, patch = most_recent_tag.rsplit(".", maxsplit=1)
-    patch_integer = int(patch) + 1
-    next_tag_version = f"v{major_minor}.{patch_integer}"
-
-    while True:
-        try:
-            user_input = Prompt.ask(
-                f"New tag [blue]{next_tag_version}[/blue] "
-                + "[bold]Ctrl-C[/bold]/[bold]Ctrl-D[/bold] to cancel? "
-            )
-        except EOFError:
-            sys.exit("User cancelled")
-        if not user_input:
-            break
-        if re.match(r"v?\d\.\d+\.\d+", user_input):
-            break
-
-    ctx.print("[blue]Creating tag...")
-    ctx.run(f"git tag {next_tag_version}")
-    ctx.run("git push origin --tags")
-    ctx.print("[blue]Pushing tag...[/blue]")
-    ctx.print("[bold]OK[/bold]")
-    clean(ctx)
-    build(ctx, target_="wheel")  # ty: ignore[invalid-argument-type]
-
-    ctx.print("Creating the release on github")
-
-    subprocess.run(
-        f"gh release create {next_tag_version} ./dist/*.whl",
-        shell=True,
-        check=True,
+def release(ctx: Context) -> None:
+    """Direct maintainers to the GitHub calendar release workflow."""
+    ctx.rich_exit(
+        "Create releases through GitHub; see CONTRIBUTING.md#release-workflow."
     )
 
 
@@ -341,17 +278,11 @@ def uv_plugin_integration(
     )
 
 
-@task(pre=[clean, build])
-def publish(ctx: Context):
-    """
-    Build and publish to PyPI using a token.
-
-    [red]TODO:[/red] This should be a github action with trusted publishing
-    """
-    ctx.run(
-        """
-        test -n PYPI_PASSWORD && uv publish -t $PYPI_PASSWORD
-        """
+@task()
+def publish(ctx: Context) -> None:
+    """Direct maintainers to GitHub Actions trusted publishing."""
+    ctx.rich_exit(
+        "GitHub Actions publishes to PyPI; see CONTRIBUTING.md#release-workflow."
     )
 
 

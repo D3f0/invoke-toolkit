@@ -9,9 +9,9 @@ Start with the [quickstart](../getting-started/quickstart.md) or [migrate your I
 From a project with Toolkit installed and the quickstart's `tasks.py`:
 
 ```sh
-uv run intk --list
-uv run intk --help hello
-uv run intk hello --name teammate
+intk --list
+intk --help hello
+intk hello --name teammate
 ```
 
 These are Invoke-style discovery and execution operations. Toolkit adds close-name suggestions after an unknown task or help target; it also considers aliases and nested collection names. A suggestion is informational, not an automatic retry ([PR #140](https://github.com/D3f0/invoke-toolkit/pull/140)).
@@ -19,8 +19,8 @@ These are Invoke-style discovery and execution operations. Toolkit adds close-na
 For projects with plugins, narrow the listing:
 
 ```sh
-uv run intk --list-tasks
-uv run intk --list-plugins
+intk --list-tasks
+intk --list-plugins
 ```
 
 The main-task view retains non-plugin subcollections; the plugin view shows installed entry-point collections ([PR #120](https://github.com/D3f0/invoke-toolkit/pull/120)). See [collections](../guides/collections.md) and the [CLI reference](../reference/cli.md).

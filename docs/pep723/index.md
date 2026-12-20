@@ -108,13 +108,15 @@ the caller's permissions.
 
 The metadata block contains TOML in comments. `dependencies` is required, even when empty, and `requires-python` lets uv choose a compatible interpreter. uv can manage Python downloads according to its own configuration.
 
-When inline metadata is present, **uv ignores the surrounding project's dependencies**. The project's `uv.lock` is not the script's dependency lock. Declare all packages imported by the script, not only Toolkit. Add dependencies using uv's metadata-aware command:
+When inline metadata is present, **uv ignores the surrounding project's dependencies**. The project's `uv.lock` is not the script's dependency lock. Declare all packages imported by the script, not only Toolkit. To enable caching,
+edit the script’s `dependencies` list to include the extra:
 
-```sh
-uv add --script portable_tasks.py 'invoke-toolkit[cache]'
+```python
+# dependencies = ["invoke-toolkit[cache]"]
 ```
 
-Imports from your local project are not automatically packaged or installed merely because the script runs next to `pyproject.toml`. If your automation fundamentally depends on the installed project, a project environment with `uv run intk` may be the clearer choice; see [installation](../getting-started/installation.md).
+Keep any other dependencies in the same list. Local project imports are not
+automatically available just because the script runs next to `pyproject.toml`.
 
 ### Lock the script's dependencies
 

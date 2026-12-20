@@ -31,26 +31,31 @@ An unrecognized or missing `$SHELL` requires an explicit `--shell`. The installe
 | Shell | Installed file | Startup behavior |
 | --- | --- | --- |
 | bash | `~/.bashrc.d/intk.bash` | Adds a readable `*.bash` sourcing loop to `~/.bashrc` if not already configured |
-| zsh | `~/.zfunc/_intk` | Adds `~/.zfunc` to `fpath` and initializes `compinit` in `~/.zshrc` if not already configured |
-| fish | `~/.config/fish/completions/intk.fish` | fish discovers the file in a new session; no startup-file edit |
+| zsh | `~/.zfunc/_intk` | Adds `~/.zfunc` to `fpath` and initializes `compinit` if not already configured; you must also source the generated script |
+| fish | `~/.config/fish/completions/intk.fish` | Fish discovers the file in its default config directory |
 
-Restart the shell, or reload the matching startup file:
+**Bash:** Reload with `source ~/.bashrc`. If Bash starts as a login shell, add this to the Bash login file you already use (`~/.bash_profile`, `~/.bash_login` or `~/.profile`). If none exists, create `~/.bash_profile`:
 
 ```bash
-source ~/.bashrc
+if [ -r "$HOME/.bashrc" ]; then
+    . "$HOME/.bashrc"
+fi
 ```
+
+If the installer found an existing reference to `~/.bashrc.d`, check that it actually sources the generated file.
+
+**Zsh:** Add the following to `~/.zshrc`, after any `compinit` setup, then restart or run `source ~/.zshrc`. The generated script registers a `compctl` completion when sourced; adding its directory to `fpath` alone does not register it.
 
 ```zsh
-source ~/.zshrc
+[[ ! -r "$HOME/.zfunc/_intk" ]] || source "$HOME/.zfunc/_intk"
 ```
 
-For an already-running fish session:
+**Fish:** For a running session, run `source ~/.config/fish/completions/intk.fish`. If you set `XDG_CONFIG_HOME` to a different directory, copy the generated file there after each install so future sessions can find it:
 
 ```fish
-source ~/.config/fish/completions/intk.fish
+mkdir -p "$XDG_CONFIG_HOME/fish/completions"
+cp ~/.config/fish/completions/intk.fish "$XDG_CONFIG_HOME/fish/completions/intk.fish"
 ```
-
-If your existing bash/zsh configuration already mentions the completion directory, the installer assumes it is configured. Check the actual sourcing loop or `fpath`/`compinit` setup if completion still does not load. zsh frameworks may already initialize `compinit`; keep a single intentional initialization in your startup configuration.
 
 To install for Toolkit's other CLI name, use `--binary-name` with that executable on your `PATH`:
 
@@ -84,7 +89,7 @@ intk --print-completion-script fish
 - Enum and Literal values, dynamic Annotated callbacks and typed path markers ([PR #38](https://github.com/D3f0/invoke-toolkit/pull/38), [PR #41](https://github.com/D3f0/invoke-toolkit/pull/41)).
 - Search-root directories and task collections selected through `-r` / `--search-root` ([PR #64](https://github.com/D3f0/invoke-toolkit/pull/64)).
 - Positional arguments where a callback exists; a free-form positional argument does not fall back to irrelevant task names ([PR #53](https://github.com/D3f0/invoke-toolkit/pull/53)).
-- Fish task descriptions without Rich markup, including nested tasks and quoted checkout paths ([PR #139](https://github.com/D3f0/invoke-toolkit/pull/139)).
+- Fish task names, including nested tasks; candidates do not display task descriptions.
 
 Core flag and built-in completion can work without a `tasks.py`; absence of project tasks is not itself a completion error ([PR #65](https://github.com/D3f0/invoke-toolkit/pull/65)). Path-marker completion stays within the process's current working directory. This suggestion boundary does not sandbox task execution or restrict every explicit path argument; see [typed arguments](../guides/typed-arguments.md).
 
@@ -161,10 +166,8 @@ The callback runs in a thread. If the wait expires, Toolkit stops waiting for it
 Install the optional cache dependency in the same environment as `intk`:
 
 ```sh
-python -m pip install 'invoke-toolkit[cache]'
+uv tool install 'invoke-toolkit[cache]'
 ```
-
-For a uv-managed project instead, use `uv add 'invoke-toolkit[cache]'` and run its CLI through `uv run intk`.
 
 This complete `tasks.py` lists files in the current directory and caches candidates for 30 seconds:
 

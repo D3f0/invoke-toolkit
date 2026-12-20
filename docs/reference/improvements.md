@@ -21,12 +21,35 @@ Invoke Toolkit retains Invoke's Python task functions, contexts, pre/post tasks,
 
 ## Complete merged-PR coverage
 
-This index covers **all 66 merged pull requests through #152**, at source baseline [`69f099a`](https://github.com/D3f0/invoke-toolkit/tree/69f099a). Each row links the originating PR and its current guide. Related fixes are sections within the same guide rather than duplicate manuals. Guide examples follow current source, not stale historical PR snippets.
+This index covers **89 merged pull requests through #183**, at source baseline [`1f166e5`](https://github.com/D3f0/invoke-toolkit/tree/1f166e5). Each row links the originating PR and its current guide. Related fixes are sections within the same guide rather than duplicate manuals. Guide examples follow current source, not stale historical PR snippets.
 
 CI, dependency and release-maintenance changes are retained as maintenance, not claimed as new library APIs. #22 is an autoprint regression test; #44 adds a dependency, not an HTTP client abstraction. Invoke 3 compatibility (#114) exposes upstream functionality; it does not mean Toolkit invented wrapper tasks.
 
 | Merged PR | Current improvement or maintenance scope | Documentation |
 | --- | --- | --- |
+| [#183: Show entry point names in plugin.list](https://github.com/D3f0/invoke-toolkit/pull/183) | Display bracketed collection names without interpreting them as Rich markup | [Details](../guides/plugins.md) |
+| [#182: Use calendar versions for automated releases](https://github.com/D3f0/invoke-toolkit/pull/182) | Maintenance: UTC-date release versions and same-day collision handling | [Details](#maintainer-notes) |
+| [#181: Report plugins an upgrade would remove](https://github.com/D3f0/invoke-toolkit/pull/181) | Warn when a plugin has no recorded requirement in the uv tool receipt | [Details](../guides/plugins.md#upgrade-the-tool-and-its-plugins) |
+| [#180: Gate publishing on tests run against the tagged build](https://github.com/D3f0/invoke-toolkit/pull/180) | Maintenance: validate the tagged build before publishing to PyPI | [Details](#maintainer-notes) |
+| [#179: Require the prerelease that generated the script](https://github.com/D3f0/invoke-toolkit/pull/179) | Generated PEP 723 scripts request a compatible Toolkit version, including prereleases | [Details](../pep723/index.md) |
+| [#178: Accept beta tags for GitHub prereleases](https://github.com/D3f0/invoke-toolkit/pull/178) | Maintenance: validate beta tags only on prereleases | [Details](#maintainer-notes) |
+| [#177: Add opt-in Herdr Core live screen snapshots](https://github.com/D3f0/invoke-toolkit/pull/177) | Read the current Herdr pane with explicit opt-in | [Details](../guides/execution.md#read-a-live-screen-with-herdr-core) |
+| [#176: Add the --skill flag](https://github.com/D3f0/invoke-toolkit/pull/176) | Print the agent guide without loading task collections | [Details](../agents/index.md) |
+| [#173: Quote checkout paths so git_root works with spaces](https://github.com/D3f0/invoke-toolkit/pull/173) | Regression coverage for checkout paths with spaces | [Details](#maintainer-notes) |
+| [#172: Accept dot-notated paths in config.show](https://github.com/D3f0/invoke-toolkit/pull/172) | Inspect individual configuration values and whole sections | [Details](../guides/configuration.md#inspect-and-edit-configuration-files) |
+| [#171: Require a Context as get_config_value's first argument](https://github.com/D3f0/invoke-toolkit/pull/171) | Clarify the context-bound configuration helper | [Details](../guides/configuration.md#read-merged-configuration) |
+| [#170: Clarify how to install Copier for package creation](https://github.com/D3f0/invoke-toolkit/pull/170) | Show install commands that make Copier available to the CLI | [Details](../guides/packages.md) |
+| [#169: Request the v0.0.77 release](https://github.com/D3f0/invoke-toolkit/pull/169) | Maintenance: historical release request | [Details](#maintainer-notes) |
+| [#167: Run standalone PEP 723 task scripts through intk](https://github.com/D3f0/invoke-toolkit/pull/167) | Load an inline-metadata script directly from the Toolkit CLI | [Details](../pep723/index.md#run-a-standalone-task-file-with-intk) |
+| [#166: Require Python 3.11 and support Python 3.15 with lazy imports](https://github.com/D3f0/invoke-toolkit/pull/166) | Update the runtime floor and defer imports on Python 3.15 | [Details](../getting-started/installation.md#compatibility-and-release-scope) |
+| [#165: Standardize Python type checking on ty](https://github.com/D3f0/invoke-toolkit/pull/165) | Maintenance: use ty for project type checks | [Details](#maintainer-notes) |
+| [#163: Add a Hunter tracing recipe for agents](https://github.com/D3f0/invoke-toolkit/pull/163) | Trace a failing task in a disposable example | [Details](../agents/index.md#trace-task-exceptions-with-hunter) |
+| [#162: Support conditional pre/post task hooks](https://github.com/D3f0/invoke-toolkit/pull/162) | Run task hooks when their conditions match | [Details](../guides/collections.md) |
+| [#161: Bump pylint to 4.1.5](https://github.com/D3f0/invoke-toolkit/pull/161) | Maintenance: update the development linter | [Details](#maintainer-notes) |
+| [#160: Replace existing checkout source on plugin.link](https://github.com/D3f0/invoke-toolkit/pull/160) | Replace a conflicting static or editable record for the same checkout | [Details](../guides/plugins.md) |
+| [#158: Declare package-root public API exports](https://github.com/D3f0/invoke-toolkit/pull/158) | Make the supported import surface visible to type checkers | [Details](api.md) |
+| [#155: Prevent secret disclosure across output chunks and debug logs](https://github.com/D3f0/invoke-toolkit/pull/155) | Redact supported synchronous output across chunk boundaries | [Details](../guides/execution.md#output-redaction-is-not-secret-isolation) |
+| [#153: Bootstrap the documentation site](https://github.com/D3f0/invoke-toolkit/pull/153) | Maintenance: build and publish the Zensical guide | [Details](#maintainer-notes) |
 | [#152: ci: separate test dependencies from developer tooling](https://github.com/D3f0/invoke-toolkit/pull/152) | Maintenance: isolated Nox runner and locked test environments | [Maintainer notes](#maintainer-notes) |
 | [#149: fix: update certifi past compromised CA range](https://github.com/D3f0/invoke-toolkit/pull/149) | Maintenance: certifi security update | [Maintainer notes](#maintainer-notes) |
 | [#148: fix: include cache authentication backend in fresh checkouts](https://github.com/D3f0/invoke-toolkit/pull/148) | Authenticated cache backend distributed in fresh checkouts | [Guide](../guides/caching.md#authenticated-cache-storage) |

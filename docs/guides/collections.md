@@ -7,7 +7,7 @@ Invoke's `Collection` groups tasks, aliases, defaults and configuration. Toolkit
 Enable Toolkit's built-in collections with `-x` and list their tasks with `-l`:
 
 ```bash
-uv run intk -xl
+intk -xl
 ```
 
 These include `config.show`, `config.get`, `config.set` and `config.unset`;

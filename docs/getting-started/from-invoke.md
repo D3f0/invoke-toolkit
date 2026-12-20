@@ -2,13 +2,13 @@
 
 Invoke Toolkit extends Invoke rather than replacing its task model. Existing task functions, namespaces, `ctx.run()`, `ctx.cd()`, pre/post tasks and `call()` remain familiar. Toolkit's additions are optional APIs you can adopt where they make your automation clearer.
 
-## Install beside your task code
+## Install the CLI
 
-In your existing uv project:
+Install the Toolkit CLI and list tasks from the directory containing your `tasks.py`:
 
 ```sh
-uv add invoke-toolkit
-uv run intk --list
+uv tool install invoke-toolkit
+intk --list
 ```
 
 Use `intk` explicitly. Toolkit also installs `inv` and `invoke-toolkit` entry points, while upstream Invoke installs its own `inv`; avoid assuming a bare `inv` comes from the package you intended.
@@ -39,8 +39,8 @@ ns = Collection(hello, welcome)
 ```
 
 ```sh
-uv run intk --list
-uv run intk welcome
+intk --list
+intk welcome
 ```
 
 `Context` is Toolkit's context and `Collection` is Toolkit's collection. `@task` creates Toolkit tasks. The pre-task chain is inherited from Invoke; styled `ctx.print()` is a Toolkit output helper. Plain Invoke task objects can still be discovered by the Toolkit program, but Toolkit-specific decorator behavior requires the Toolkit decorator.
@@ -75,4 +75,4 @@ Extended implementation classes use `Toolkit`-prefixed names, such as
 
 ## Next steps
 
-Pick the [human workflow](../humans/index.md), package a [portable task file](../pep723/index.md), or define an [agent-facing output contract](../agents/index.md). The [complete PR map](../reference/improvements.md) separates Toolkit improvements from maintenance and inherited Invoke behavior.
+Pick the [human workflow](../humans/index.md), package a [portable task file](../pep723/index.md), or define an [agent-facing output contract](../agents/index.md). The [merged-PR improvement index](../reference/improvements.md) separates Toolkit improvements from maintenance and inherited Invoke behavior.
