@@ -1,10 +1,9 @@
-"""Report documentation drift and gate the one write the docs refresh may make.
+"""Report documentation drift and check a documentation patch by hand.
 
-The docs refresh workflow runs this module twice. Its read-only ``check`` job
-calls ``report`` (drift never fails a run: the findings belong in the run summary
-and the proposed pull request), composes the proposed pull request text with
-``pr-text``, and refuses an unwanted write with ``gate-paths`` and ``gate-text``.
-Its ``propose`` job repeats both gates on the patch it is about to push.
+``report`` writes the freshness summary the scheduled workflow publishes; drift
+never fails a run. ``gate-paths`` and ``gate-text`` are the checks a person runs
+on a documentation patch before opening a pull request with it: the workflow
+itself writes nothing to the repository, so no job calls them.
 
 Standard library only, so the check job needs nothing beyond the locked
 documentation group it already installs for the strict build.
@@ -23,7 +22,6 @@ from pathlib import Path
 
 import docs_refresh_common as common
 
-PULL_REQUEST_TITLE = "docs: refresh indexes and metadata"
 ALLOWED_WRITE_PATH = re.compile(r"(?:docs/.+|README\.md|CHANGELOG\.md)")
 RELEASE_KEYWORD = re.compile(
     r"\[(?:release|bump)\s+(?:major|minor|patch)\]", re.IGNORECASE
@@ -264,7 +262,7 @@ def build_report(root: Path, merged: list[MergedPull] | None) -> Findings:
 
 
 def render_report(findings: Findings) -> str:
-    """Render the Markdown report the run summary and the pull request carry."""
+    """Render the Markdown report the run summary carries."""
     lines = ["## Documentation freshness", ""]
     lines.extend(f"- {name}: {value}" for name, value in findings.facts.items())
     lines.extend(["", "### Findings", ""])
@@ -273,46 +271,6 @@ def render_report(findings: Findings) -> str:
     else:
         lines.append("- Nothing stale found by these checks.")
     return "\n".join(lines) + "\n"
-
-
-def proposed_body(changed: list[str], findings: Findings) -> str:
-    """The pull request text, built from paths and numbers only."""
-    changed_block = "\n".join(f"- `{path}`" for path in changed) or "- (none)"
-    report = render_report(findings).rstrip("\n")
-    return (
-        "This pull request was opened by the scheduled documentation refresh "
-        "workflow from the repository's default branch. It rewrites the changelog "
-        "to move entries already shipped in the latest stable release under their "
-        "version heading.\n"
-        "\n"
-        "## Files this run changed\n"
-        f"\n{changed_block}\n"
-        "\n"
-        "## Review\n"
-        "\n"
-        "A person decides whether to merge it; the workflow never merges, never "
-        "pushes to the default branch and holds no site or package credential.\n"
-        "\n"
-        "<details><summary>Freshness report from this run</summary>\n"
-        f"\n{report}\n"
-        "\n"
-        "</details>\n"
-    )
-
-
-def write_proposed_text(
-    root: Path,
-    merged: list[MergedPull] | None,
-    changed: list[str],
-    output: Path,
-) -> None:
-    """Write the title and body the write job will use for its pull request."""
-    findings = build_report(root, merged)
-    output.mkdir(parents=True, exist_ok=True)
-    (output / "pr-title.txt").write_text(PULL_REQUEST_TITLE + "\n", encoding="utf-8")
-    (output / "pr-body.md").write_text(
-        proposed_body(changed, findings), encoding="utf-8"
-    )
 
 
 def offending_paths(paths: list[str]) -> list[str]:
@@ -367,17 +325,6 @@ def command_report(arguments: argparse.Namespace) -> int:
     return 0
 
 
-def command_propose_text(arguments: argparse.Namespace) -> int:
-    """Run the pr-text subcommand; write the title and body for the write job."""
-    root = Path(arguments.root)
-    merged = (
-        load_merged_pulls(Path(arguments.merged_prs)) if arguments.merged_prs else None
-    )
-    changed = read_paths(arguments.changed_paths)
-    write_proposed_text(root, merged, changed, Path(arguments.output_dir))
-    return 0
-
-
 def command_gate_paths(arguments: argparse.Namespace) -> int:
     """Run the gate-paths subcommand; exit 1 on any path outside the allowlist."""
     paths = read_paths(arguments.paths_from or [])
@@ -427,14 +374,6 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--merged-prs", help="merged pull-request snapshot as JSON")
     report.add_argument("--summary", help="append the report to this file")
     report.set_defaults(run=command_report)
-
-    text = commands.add_parser(
-        "pr-text", parents=[shared], help="compose the proposed pull request text"
-    )
-    text.add_argument("--merged-prs", help="merged pull-request snapshot as JSON")
-    text.add_argument("--changed-paths", action="append", default=[])
-    text.add_argument("--output-dir", required=True)
-    text.set_defaults(run=command_propose_text)
 
     paths = commands.add_parser(
         "gate-paths", parents=[shared], help="refuse a non-documentation path"

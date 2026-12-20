@@ -169,9 +169,9 @@ def test_freshness_report_lists_duplicate_rows_and_rows_for_unmerged_pulls(
     assert "covers" not in result.stdout
 
 
-# A row whose pull request was never merged documents work that does not exist
-# yet, so the audit names it on its own rather than trusting the index.
-def test_freshness_report_flags_a_row_for_an_unmerged_pull_request(
+# An extra index row whose pull request was never merged documents work that
+# does not exist yet, so the audit names it on its own rather than the index.
+def test_freshness_report_flags_an_extra_row_for_an_unmerged_pull_request(
     repository: Path, tmp_path: Path
 ) -> None:
     index = repository / "docs/reference/improvements.md"
@@ -564,47 +564,3 @@ def test_release_keyword_gate_refuses_the_keyword_in_title_or_body(
 
     assert result.returncode == 1
     assert field in result.stderr
-
-
-def test_generated_pull_request_text_passes_the_release_keyword_gate(
-    repository: Path, tmp_path: Path
-) -> None:
-    # A merged pull request title may carry a release keyword; the generated text
-    # must not repeat titles, or the bot would request a release on merge.
-    merged = snapshot(
-        tmp_path,
-        (1, "first"),
-        (2, "second"),
-        (3, "third [bump patch]"),
-    )
-    changed = tmp_path / "changed.txt"
-    changed.write_text("CHANGELOG.md\n", encoding="utf-8")
-    output = tmp_path / "pr"
-
-    composed = script(
-        "check_docs_freshness.py",
-        "pr-text",
-        "--merged-prs",
-        str(merged),
-        "--changed-paths",
-        str(changed),
-        "--output-dir",
-        str(output),
-        root=repository,
-    )
-
-    assert composed.returncode == 0, composed.stderr
-    title = output / "pr-title.txt"
-    body = output / "pr-body.md"
-    assert "bump patch" not in body.read_text(encoding="utf-8")
-    assert "#3" in body.read_text(encoding="utf-8")
-    result = script(
-        "check_docs_freshness.py",
-        "gate-text",
-        "--title-file",
-        str(title),
-        "--body-file",
-        str(body),
-        root=repository,
-    )
-    assert result.returncode == 0, result.stderr
