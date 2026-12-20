@@ -309,6 +309,11 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PREVIOUS_STATE" = "present" ] \
+            && [ "$(git rev-parse "refs/remotes/origin/$BRANCH")" != "$PREVIOUS_HEAD" ]; then
+            echo "::error::$BRANCH changed after it was read; nothing was written. Re-run the workflow."
+            exit 1
+          fi
+          if [ "$PREVIOUS_STATE" = "present" ] \
             && [ "$(git rev-parse "refs/remotes/origin/$BRANCH^{tree}")" \
               = "$(git rev-parse 'HEAD^{tree}')" ] \
             && [ "$(git rev-parse "refs/remotes/origin/$BRANCH^")" \
