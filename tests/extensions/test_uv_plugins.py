@@ -131,6 +131,64 @@ def test_plugin_list_works_when_receipt_is_unavailable(tmp_path: Path):
     ctx.print.assert_any_call("- acme-plugin v2 [acme] (source unavailable)")
 
 
+def test_plugin_list_warns_about_plugins_missing_from_receipt(tmp_path: Path):
+    """`uv tool upgrade` keeps only receipt requirements, so warn before it runs."""
+    from invoke_toolkit.extensions.tasks import plugin
+
+    receipt = _receipt(tmp_path)
+    declared = Plugin("static-plugin", "1", ("static",), receipt.supplemental[3])
+    undeclared = Plugin("injected-plugin", "0.1.0", ("injected",), None)
+    ctx = MagicMock()
+    with (
+        patch.object(
+            plugin,
+            "active_tool",
+            return_value=UvTool("invoke-toolkit", "1", tmp_path),
+        ),
+        patch.object(plugin, "load_receipt", return_value=receipt),
+        patch.object(plugin, "installed_plugins", return_value=(declared, undeclared)),
+    ):
+        plugin.list_.body(ctx)
+
+    printed = [call.args[0] for call in ctx.print.call_args_list]
+    assert (
+        "- injected-plugin v0.1.0 [injected] (not declared in uv tool receipt)"
+        in printed
+    )
+    assert [line for line in printed if line.startswith("Warning:")] == [
+        "Warning: not declared in the uv tool receipt: injected-plugin"
+    ]
+    assert any(
+        "uv tool upgrade invoke-toolkit" in line and "plugin.add SOURCE" in line
+        for line in printed
+    )
+
+
+def test_plugin_list_reports_unknown_sources_without_claiming_removal(
+    tmp_path: Path,
+):
+    """An unreadable receipt leaves sources unknown, not confirmed undeclared."""
+    from invoke_toolkit.extensions.tasks import plugin
+
+    provider = Plugin("injected-plugin", "0.1.0", ("injected",), None)
+    ctx = MagicMock()
+    with (
+        patch.object(
+            plugin,
+            "active_tool",
+            return_value=UvTool("invoke-toolkit", "1", tmp_path),
+        ),
+        patch.object(plugin, "load_receipt", side_effect=ReceiptError("missing")),
+        patch.object(plugin, "installed_plugins", return_value=(provider,)),
+    ):
+        plugin.list_.body(ctx)
+
+    printed = [call.args[0] for call in ctx.print.call_args_list]
+    assert "- injected-plugin v0.1.0 [injected] (source unavailable)" in printed
+    assert any("plugin sources are unknown" in line for line in printed)
+    assert not any("not declared in the uv tool receipt:" in line for line in printed)
+
+
 def test_load_receipt_preserves_extras_on_direct_sources(tmp_path: Path):
     (tmp_path / "uv-receipt.toml").write_text(
         """[tool]

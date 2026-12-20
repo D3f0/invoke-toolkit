@@ -54,15 +54,17 @@ def _run_or_exit(ctx: Context, args: list[str]) -> None:
         ctx.rich_exit("uv tool install failed", exit_code=exit_code)
 
 
-def _print_plugin(ctx: Context, plugin: Plugin) -> None:
+def _print_plugin(ctx: Context, plugin: Plugin, *, receipt_read: bool) -> None:
     version = f" v{plugin.version}" if plugin.version else " (version unavailable)"
     entry_points = ", ".join(plugin.entry_points)
-    if plugin.requirement is None:
-        source = "source unavailable"
-    else:
+    if plugin.requirement is not None:
         source = f"{plugin.requirement.source.value}: {plugin.requirement.value}"
         if plugin.requirement.editable:
             source += "; editable"
+    elif receipt_read:
+        source = "not declared in uv tool receipt"
+    else:
+        source = "source unavailable"
     ctx.print(f"- {plugin.name}{version} [{entry_points}] ({source})")
 
 
@@ -109,7 +111,26 @@ def list_(ctx: Context) -> None:
         return
     ctx.print("Installed plugins:")
     for installed in plugins:
-        _print_plugin(ctx, installed)
+        _print_plugin(ctx, installed, receipt_read=receipt is not None)
+    if receipt is None:
+        ctx.print(
+            "Warning: plugin sources are unknown because the uv tool receipt "
+            "could not be read."
+        )
+        return
+    undeclared = tuple(
+        installed for installed in plugins if installed.requirement is None
+    )
+    if not undeclared:
+        return
+    names = ", ".join(installed.name for installed in undeclared)
+    ctx.print(f"Warning: not declared in the uv tool receipt: {names}")
+    ctx.print(
+        "`uv tool upgrade invoke-toolkit` reinstalls only the requirements in "
+        "that receipt, so undeclared packages can be removed. Re-declare each "
+        "trusted source with `intk -x plugin.add SOURCE` or "
+        "`intk -x plugin.link PATH` before upgrading."
+    )
 
 
 @task(name="add", positional=["source"])

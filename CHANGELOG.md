@@ -45,6 +45,12 @@ on version bumps.
 
 ### Fixed
 
+- Warn from `intk -x plugin.list` when an installed collection plugin has no
+  matching requirement in the uv tool receipt, and report unknown source state
+  when the receipt cannot be read. `uv tool upgrade invoke-toolkit` reinstalls
+  only receipt requirements, so plugins installed outside
+  `plugin.add`/`plugin.link` can be removed unless their trusted sources are
+  re-declared before the upgrade.
 - Correct the four `pydoc` commands in the task-authoring skill.
 - Make `intk -x config.show --configs` accept dot-notated paths such as
   `run.echo` in addition to whole sections; each selected path keys its own
