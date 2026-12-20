@@ -2,7 +2,7 @@
 name: release-invoke-toolkit
 description: >
   Create a new release for invoke-toolkit by comparing the latest PyPI version against
-  main, proposing a version bump, and creating a GitHub Release (CI handles the wheel
+  main, proposing a calendar version, and creating a GitHub Release (CI handles the wheel
   build and PyPI publish automatically). Use when the user says "cut a release",
   "ship a new version", "create release", "bump and release", "what's unreleased",
   "release patch/minor/major", or anything that implies tagging + publishing the package.
@@ -27,7 +27,7 @@ allowed-tools: Bash(git *) Bash(gh *) Bash(curl *) Bash(python *)
 
 ## How releases work
 
-Creating a GitHub Release is the **only manual step** needed. The rest is automated:
+For a manual release, publish a GitHub Release at the tip of `main`. The package checks, build and upload are automated:
 
 ```
 gh release create v<next>        ← you do this
@@ -42,9 +42,8 @@ The test suite builds the tagged checkout's own wheel and runs the generated-scr
 checks against it, so releasing does not require the new version to exist on PyPI
 first.
 
-There is also a CI path (`test-release-and-publish.yaml`) that triggers on push/merge
-to `main` when the commit message contains `[release patch/minor/major]`, but the
-direct `gh release create` approach is simpler and more explicit.
+For automatic releases, see the [contributor guide](../../../CONTRIBUTING.md).
+A release keyword requests a calendar release; it does not select a version bump.
 
 **No wheel upload is needed** — CI builds and publishes the wheel after the release is
 created. Do not pass local `.whl` files to `gh release create`.
@@ -62,7 +61,7 @@ curl -s https://pypi.org/pypi/invoke-toolkit/json | python -c \
   "import sys, json; d=json.load(sys.stdin); print(d['info']['version'])"
 ```
 
-Save this as `PYPI_VERSION` (e.g. `0.0.61`).
+Save this as `PYPI_VERSION` (e.g. `2026.12.20`).
 
 ### 2. Find the matching git tag
 
@@ -71,9 +70,9 @@ git fetch --tags
 git tag --sort=-version:refname | head -5
 ```
 
-The latest tag should match `v<PYPI_VERSION>`. If they diverge (e.g. the latest tag is
-ahead of PyPI), note this — the tag is the ground truth for "what's released".
-Use the latest tag as `CURRENT_TAG`.
+Use the tag for the latest published stable version as `CURRENT_TAG`, and
+compare it with the latest stable GitHub Release. If they diverge, investigate
+before proposing another release. A beta tag is not a stable release.
 
 ### 3. Compare tag..HEAD (unreleased commits)
 
@@ -86,53 +85,42 @@ nothing to release and stop.
 
 ### 4. Propose the next version
 
-Parse the commit list and infer the bump type using conventional commit prefixes:
+Since `v2026.12.20`, use the release date in `vYYYY.M.D` form, with no
+leading zeros in the month or day. Run `python3 scripts/release_version.py`
+to print today's package version in UTC, matching the automatic workflow.
+Conventional commit prefixes describe changes; they do not determine the tag.
 
-| Commit contains | Bump |
-|----------------|------|
-| `BREAKING CHANGE` in body, or `!` after type (e.g. `feat!:`) | **major** |
-| `feat:` or `feat(<scope>):` | **minor** |
-| anything else (`fix:`, `chore:`, `refactor:`, `docs:`, etc.) | **patch** |
-
-**Default to `patch`** when there are no conventional commit prefixes.
-
-Current tag `vX.Y.Z` → next tag based on bump:
-- patch → `vX.Y.(Z+1)`
-- minor → `vX.(Y+1).0`
-- major → `v(X+1).0.0`
-
-Present the proposed next tag and bump type to the user with the commit list as
-justification. **Wait for explicit user confirmation before proceeding.**
-
-> Example message to user:
-> "Based on the commits since `v0.0.61`, I propose a **patch** bump → `v0.0.62`.
-> Changes: [list]. Shall I proceed?"
-
-If the user wants a different version, use their value.
+Present the proposed tag and unreleased commit list to the user. **Wait for
+explicit user confirmation before proceeding.** If the date's tag already
+exists, stop without creating a release or choosing another version.
 
 ### 5. Pre-flight safety checks
 
 Before tagging, verify:
 
 ```bash
-# Must be on main (or the branch the user intends to release from)
-git rev-parse --abbrev-ref HEAD
+# Must be on the current tip of origin/main
+git fetch --no-tags origin main
+git rev-parse HEAD FETCH_HEAD
 
 # Working tree must be clean
 git status --porcelain
 
-# Tag must not already exist
+# Tag must be a canonical date and must not already exist
+python3 scripts/release_version.py "v<NEXT>"
 git tag -l "v<NEXT>"
+git ls-remote --tags origin "refs/tags/v<NEXT>"
 ```
 
-- If not on `main`: warn the user and ask for confirmation to proceed anyway.
-- If working tree is dirty: stop and tell the user to commit or stash changes first.
-- If the tag already exists: stop — do not overwrite an existing tag.
+- If `HEAD` and the fetched `main` differ, stop; the publish workflow requires the tag at the tip of `main`.
+- If the working tree is dirty, stop and tell the user to commit or stash changes first.
+- If the tag or a GitHub Release (including a draft) already exists, stop without overwriting it.
 
 ### 6. Create the GitHub Release (with --generate-notes)
 
 ```bash
 gh release create v<NEXT> \
+  --target main \
   --title "v<NEXT>" \
   --generate-notes \
   --draft
@@ -207,12 +195,12 @@ Report back to the user:
 
 ## Beta releases
 
-Use a lowercase `vX.Y.ZbN` tag (for example, `v0.0.78b1`) at the current tip of
-`main`. In step 6, create the draft with `--prerelease` so the publish workflow
-accepts the beta tag:
+For an explicitly requested beta, append a lowercase `bN` to the calendar tag
+(for example, `v2027.1.5b1`) at the current tip of `main`. In step 6, create
+the draft with `--prerelease` so the publish workflow accepts the beta tag:
 
 ```bash
-gh release create v0.0.78b1 --target main --prerelease --generate-notes --draft
+gh release create v2027.1.5b1 --target main --prerelease --generate-notes --draft
 ```
 
 Follow the same notes review and publish steps. Verify the beta on its
@@ -228,7 +216,7 @@ To opt in to prereleases, run `pip install --pre invoke-toolkit`.
 | No commits since last tag | Stop. Tell user there is nothing to release. |
 | Dirty working tree | Stop. Ask user to commit or stash first. |
 | Tag already exists locally or remotely | Stop. Do not proceed — never force-push or delete a release tag. |
-| Not on `main` | Warn the user; ask for explicit confirmation before proceeding. |
+| Not at the tip of `main` | Stop; the publish workflow rejects this tag. |
 | PyPI version > latest git tag | Investigate — this should not happen. Report to user. |
 | CI publish run fails | Do NOT retry manually. Check the run logs via `gh run view <run-id>`. |
 
