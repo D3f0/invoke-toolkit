@@ -214,7 +214,9 @@ jobs:
             echo "::error::The remote answered with '$ref' for $BRANCH; the workflow writes no other ref."
             exit 1
           fi
-          git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          # The + lets the read follow a branch this workflow rewrote itself; the
+          # commit is compared with the ref just observed either way.
+          git fetch --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
           # A git failure here stops the job: an unread branch is never treated
           # as this workflow's own.
           if [ "$(git rev-parse "refs/remotes/origin/$BRANCH")" != "$head" ]; then
