@@ -87,21 +87,11 @@ def partition(
 def unrolled_releases(
     sections: list[common.Section], tags: list[common.ReleaseTag]
 ) -> list[common.ReleaseTag]:
-    """Stable releases newer than the newest section, which still need a heading."""
-    rolled = [
-        key
-        for key in (
-            common.version_key(section.heading)
-            for section in sections
-            if section.heading is not None
-        )
-        if key is not None
-    ]
-    newest = max(rolled, default=None)
+    """Stable releases the changelog has no section for, newest first."""
     return [
         tag
         for tag in tags
-        if not tag.beta and (newest is None or tag.sort_key[0] > newest)
+        if not tag.beta and common.section_for(sections, tag) is None
     ]
 
 

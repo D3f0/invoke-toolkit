@@ -156,6 +156,16 @@ def find_section(sections: list[Section], heading: str) -> Section | None:
     return None
 
 
+def section_for(sections: list[Section], tag: ReleaseTag) -> Section | None:
+    """The section a changelog writes for ``tag``, under either spelling.
+
+    Both the report and the rollover ask this one question, so a heading either
+    counts as that release or it does not, and no unrelated numeric heading can
+    stand in for a release that was never rolled.
+    """
+    return find_section(sections, tag.version) or find_section(sections, tag.name)
+
+
 def parse_groups(section: Section) -> tuple[list[str], list[Group]]:
     """Read a section's ``###`` groups and bullets.
 

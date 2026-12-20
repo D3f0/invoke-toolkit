@@ -274,6 +274,38 @@ def test_rollover_changes_nothing_when_the_release_section_exists(
     assert "already carries a section for v2026.12.20" in result.stdout
 
 
+def test_rollover_leaves_a_v_prefixed_release_section_alone(repository: Path) -> None:
+    # The report reads either spelling of the release heading, so the rollover
+    # must agree: a section spelled v2026.12.20 is that release, already rolled.
+    changelog = repository / "CHANGELOG.md"
+    changelog.write_text(
+        SHIPPED_CHANGELOG + "\n## v2026.12.20\n", encoding="utf-8"
+    )
+    before = changelog.read_text(encoding="utf-8")
+
+    result = script("roll_changelog.py", root=repository)
+
+    assert result.returncode == 0, result.stderr
+    assert changelog.read_text(encoding="utf-8") == before
+    assert "already carries a section for v2026.12.20" in result.stdout
+
+
+def test_rollover_ignores_a_heading_that_names_no_release(repository: Path) -> None:
+    # A numeric heading for something that was never tagged must not be read as
+    # proof that the release has been rolled.
+    changelog = repository / "CHANGELOG.md"
+    changelog.write_text(
+        SHIPPED_CHANGELOG + "\n## 2030.1.1\n\n- A roadmap entry\n", encoding="utf-8"
+    )
+
+    result = script("roll_changelog.py", root=repository)
+
+    assert result.returncode == 0, result.stderr
+    released = release_section(changelog, "2026.12.20")
+    assert "First shipped entry" in released
+    assert "A roadmap entry" in release_section(changelog, "2030.1.1")
+
+
 def test_rollover_refuses_a_renamed_entry_and_writes_nothing(repository: Path) -> None:
     changelog = repository / "CHANGELOG.md"
     changelog.write_text(

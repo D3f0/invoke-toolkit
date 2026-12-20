@@ -168,10 +168,7 @@ def check_changelog(root: Path, findings: Findings) -> None:
         )
         return
 
-    if not (
-        common.find_section(sections, stable.version)
-        or common.find_section(sections, stable.name)
-    ):
+    if common.section_for(sections, stable) is None:
         findings.finding.append(
             f"Changelog: there is no '## {stable.version}' section for the latest "
             f"stable release {stable.name}."

@@ -199,8 +199,10 @@ jobs:
       - name: Refuse a bot branch that holds someone else's commits
         id: bot-branch
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           BRANCH: bot/docs-refresh
-          BOT: 41898282+github-actions[bot]@users.noreply.github.com
+          BOT_LOGIN: github-actions[bot]
         run: |
           set -euo pipefail
           observed="$(git ls-remote --heads origin "refs/heads/$BRANCH")"
@@ -229,13 +231,49 @@ jobs:
             exit 1
           fi
           if [ "$ahead" -eq 1 ]; then
-            identities="$(git log --format='%ae %ce' "refs/remotes/origin/main..refs/remotes/origin/$BRANCH")"
-            if ! printf '%s\n' "$identities" | grep -q -F -x -- "$BOT $BOT"; then
-              echo "::error::The commit on $BRANCH is not authored and committed by the workflow's bot identity. Move or close it before the next run rewrites the branch."
+            # An author string is set by whoever pushes. The commit endpoint
+            # reports GitHub's own attribution, which no pusher can assign.
+            attribution="$(gh api "repos/$REPOSITORY/commits/$head")"
+            login="$(printf '%s' "$attribution" | jq -r '.author.login // ""')"
+            kind="$(printf '%s' "$attribution" | jq -r '.author.type // ""')"
+            if [ "$login" != "$BOT_LOGIN" ] || [ "$kind" != "Bot" ]; then
+              echo "::error::The commit on $BRANCH is not attributed by GitHub to the workflow's bot account. Move or close it before the next run rewrites the branch."
               exit 1
             fi
           fi
           printf 'state=present\nhead=%s\n' "$head" >> "$GITHUB_OUTPUT"
+
+      - name: Find this workflow's pull request before writing
+        id: pull-request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: bot/docs-refresh
+          BOT_LOGIN: github-actions[bot]
+        run: |
+          set -euo pipefail
+          # gh pr list reports an app actor as app/github-actions, while the REST
+          # endpoint reports the same actor as github-actions[bot] of type Bot.
+          # This reads REST once and compares that documented spelling.
+          pulls="$(gh api \
+            "repos/$REPOSITORY/pulls?state=open&head=${REPOSITORY%%/*}:$BRANCH&per_page=100")"
+          total="$(printf '%s' "$pulls" | jq 'length')"
+          own="$(printf '%s' "$pulls" | jq -r \
+            --arg repo "$REPOSITORY" --arg login "$BOT_LOGIN" \
+            '.[] | select(.head.repo.full_name == $repo
+              and .base.ref == "main"
+              and .user.type == "Bot"
+              and .user.login == $login) | .number')"
+          if [ "$total" -eq 0 ]; then
+            printf 'state=absent\n' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$total" -eq 1 ] && [ -n "$own" ]; then
+            printf 'state=own\nnumber=%s\n' "$own" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "::error::A pull request for $BRANCH is not this workflow's own proposal on main. Close it or move it before the next run writes."
+          exit 1
 
       - name: Apply the patch to the checked tree
         run: |
@@ -265,6 +303,7 @@ jobs:
             commit -m "$title"
 
       - name: Push the bot branch
+        id: push
         env:
           BRANCH: bot/docs-refresh
           PREVIOUS_STATE: ${{ steps.bot-branch.outputs.state }}
@@ -277,42 +316,39 @@ jobs:
             && [ "$(git rev-parse "refs/remotes/origin/$BRANCH^")" \
               = "$(git rev-parse 'HEAD^')" ]; then
             echo "This run proposes nothing new; the branch keeps its commit so the open pull request and its review are untouched."
+            printf 'changed=false\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "$PREVIOUS_STATE" = "present" ]; then
-            git push \
-              --force-with-lease="refs/heads/$BRANCH:$PREVIOUS_HEAD" \
-              origin "HEAD:refs/heads/$BRANCH"
-          else
-            git push origin "HEAD:refs/heads/$BRANCH"
-          fi
+          # The lease pins the ref this run read, including its absence: a branch
+          # created between the read and this push fails the push instead of
+          # being replaced.
+          git push \
+            --force-with-lease="refs/heads/$BRANCH:$PREVIOUS_HEAD" \
+            origin "HEAD:refs/heads/$BRANCH"
+          printf 'changed=true\n' >> "$GITHUB_OUTPUT"
 
       - name: Open or update the pull request
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: bot/docs-refresh
+          STATE: ${{ steps.pull-request.outputs.state }}
+          NUMBER: ${{ steps.pull-request.outputs.number }}
+          CHANGED: ${{ steps.push.outputs.changed }}
         run: |
           set -euo pipefail
           title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
           body="$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
-          total="$(gh pr list --head "$BRANCH" --state open --json number \
-            --jq 'length')"
-          own="$(gh pr list --head "$BRANCH" --state open \
-            --json number,isCrossRepository,baseRefName,author \
-            --jq '[.[] | select(.isCrossRepository == false
-              and .baseRefName == "main"
-              and .author.is_bot == true
-              and .author.login == "github-actions[bot]") | .number] | join(" ")')"
-          if [ "$total" = "1" ] && [ -n "$own" ]; then
-            gh pr edit "$own" --title "$title" --body-file "$body"
-            printf 'Updated pull request #%s.\n' "$own"
-          elif [ "$total" != "0" ]; then
-            echo "::error::A pull request for $BRANCH is not this workflow's own proposal on main. Close it or move it before the next run edits it."
-            exit 1
-          else
-            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" \
-              || {
-                echo "::error::Could not open the pull request. A repository administrator must allow GitHub Actions to create pull requests in Settings, Actions, General."
-                exit 1
-              }
+          if [ "$STATE" = "own" ]; then
+            if [ "$CHANGED" = "false" ]; then
+              echo "This run proposes nothing new; pull request #$NUMBER keeps its commit, title and body."
+              exit 0
+            fi
+            gh pr edit "$NUMBER" --title "$title" --body-file "$body"
+            printf 'Updated pull request #%s.\n' "$NUMBER"
+            exit 0
           fi
+          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" \
+            || {
+              echo "::error::Could not open the pull request. A repository administrator must allow GitHub Actions to create pull requests in Settings, Actions, General."
+              exit 1
+            }
