@@ -45,6 +45,9 @@ on version bumps.
 
 ### Fixed
 
+- Show each plugin's bracketed collection entry point names in
+  `intk -x plugin.list`; the Rich console read `[name]` as style markup and
+  silently dropped them from the listing line.
 - Warn from `intk -x plugin.list` when an installed collection plugin has no
   matching requirement in the uv tool receipt, and report unknown source state
   when the receipt cannot be read. `uv tool upgrade invoke-toolkit` reinstalls

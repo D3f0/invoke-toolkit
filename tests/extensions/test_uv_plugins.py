@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -9,6 +10,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from invoke_toolkit.extensions import uv_tools
+from invoke_toolkit.output import get_console
 from invoke_toolkit.extensions.uv_tools import (
     AmbiguousPluginError,
     Plugin,
@@ -128,7 +130,9 @@ def test_plugin_list_works_when_receipt_is_unavailable(tmp_path: Path):
     ):
         plugin.list_.body(ctx)
 
-    ctx.print.assert_any_call("- acme-plugin v2 [acme] (source unavailable)")
+    ctx.print.assert_any_call(
+        "- acme-plugin v2 [acme] (source unavailable)", markup=False
+    )
 
 
 def test_plugin_list_warns_about_plugins_missing_from_receipt(tmp_path: Path):
@@ -187,6 +191,44 @@ def test_plugin_list_reports_unknown_sources_without_claiming_removal(
     assert "- injected-plugin v0.1.0 [injected] (source unavailable)" in printed
     assert any("plugin sources are unknown" in line for line in printed)
     assert not any("not declared in the uv tool receipt:" in line for line in printed)
+
+
+def test_plugin_list_renders_entry_point_names_through_rich_console(
+    tmp_path: Path, monkeypatch, ctx
+):
+    """Entry point names are data: a real Rich console must show them.
+
+    Rich reads `[name]` as style markup, so a mocked `ctx.print` cannot see
+    the loss this guards against.
+    """
+    from invoke_toolkit.extensions.tasks import plugin
+
+    receipt = _receipt(tmp_path)
+    declared = Plugin("static-plugin", "1", ("static",), receipt.supplemental[3])
+    automation = Plugin("acme-automation", "2.1", ("deploy", "release"), None)
+    output = StringIO()
+    console = get_console("out")
+    monkeypatch.setattr(console, "_file", output)
+    monkeypatch.setattr(console, "_force_terminal", False)
+    monkeypatch.setattr(console, "_color_system", None)
+    monkeypatch.setattr(console, "_width", 120)
+    with (
+        patch.object(
+            plugin,
+            "active_tool",
+            return_value=UvTool("invoke-toolkit", "1", tmp_path),
+        ),
+        patch.object(plugin, "load_receipt", return_value=receipt),
+        patch.object(plugin, "installed_plugins", return_value=(declared, automation)),
+    ):
+        plugin.list_.body(ctx)
+
+    rendered = output.getvalue()
+    assert "- static-plugin v1 [static] (directory: /plugins/static)" in rendered
+    assert (
+        "- acme-automation v2.1 [deploy, release] (not declared in uv tool receipt)"
+        in rendered
+    )
 
 
 def test_load_receipt_preserves_extras_on_direct_sources(tmp_path: Path):
