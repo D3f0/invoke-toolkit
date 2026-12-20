@@ -4,16 +4,10 @@ on:
   workflow_call:
     outputs:
       should-release:
-        description: "Whether to release"
-        value: ${{ jobs.check-release.outputs.should-release }}
-      bump-type:
-        description: "Type of bump (major/minor/patch)"
-        value: ${{ jobs.check-release.outputs.bump-type }}
-      current-version:
-        description: "Current version"
-        value: ${{ jobs.check-release.outputs.current-version }}
+        description: "Whether a release tag and GitHub Release were created"
+        value: ${{ jobs.create-release.outputs.created }}
       next-version:
-        description: "Next version"
+        description: "Calendar version of the release"
         value: ${{ jobs.check-release.outputs.next-version }}
 
 permissions:
@@ -23,18 +17,11 @@ jobs:
   check-release:
     runs-on: ubuntu-latest
     outputs:
-      should-release: ${{ steps.check.outputs.should-release }}
-      bump-type: ${{ steps.check.outputs.bump-type }}
-      current-version: ${{ steps.version.outputs.current-version }}
       next-version: ${{ steps.version.outputs.next-version }}
 
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          fetch-depth: 0
-
-      - name: Check for [release/bump] in commit message
-        id: check
+      - name: Check for a release request
+        id: request
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -46,45 +33,36 @@ jobs:
           else
             MESSAGE="$COMMIT_MESSAGE"
           fi
+          case "$MESSAGE" in
+            *'[release major]'*|*'[release minor]'*|*'[release patch]'*|\
+            *'[bump major]'*|*'[bump minor]'*|*'[bump patch]'*)
+              echo 'requested=true' >> "$GITHUB_OUTPUT"
+              ;;
+          esac
 
-          if [[ "$MESSAGE" == *"[release major]"* ]] || [[ "$MESSAGE" == *"[bump major]"* ]]; then
-            echo "should-release=true" >> "$GITHUB_OUTPUT"
-            echo "bump-type=major" >> "$GITHUB_OUTPUT"
-          elif [[ "$MESSAGE" == *"[release minor]"* ]] || [[ "$MESSAGE" == *"[bump minor]"* ]]; then
-            echo "should-release=true" >> "$GITHUB_OUTPUT"
-            echo "bump-type=minor" >> "$GITHUB_OUTPUT"
-          elif [[ "$MESSAGE" == *"[release patch]"* ]] || [[ "$MESSAGE" == *"[bump patch]"* ]]; then
-            echo "should-release=true" >> "$GITHUB_OUTPUT"
-            echo "bump-type=patch" >> "$GITHUB_OUTPUT"
-          else
-            echo "should-release=false" >> "$GITHUB_OUTPUT"
-          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        if: steps.request.outputs.requested == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Get version from latest tag
+      - name: Plan the calendar release
         id: version
-        if: steps.check.outputs.should-release == 'true'
-        env:
-          BUMP_TYPE: ${{ steps.check.outputs.bump-type }}
+        if: steps.request.outputs.requested == 'true'
         run: |
-          CURRENT=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo "0.0.0")
-          echo "current-version=$CURRENT" >> "$GITHUB_OUTPUT"
-
-          IFS='.' read -r MAJOR MINOR PATCH <<< "$CURRENT"
-
-          if [[ "$BUMP_TYPE" == "major" ]]; then
-            NEXT="$((MAJOR + 1)).0.0"
-          elif [[ "$BUMP_TYPE" == "minor" ]]; then
-            NEXT="$MAJOR.$((MINOR + 1)).0"
+          NEXT=$(python3 scripts/release_version.py)
+          if git show-ref --verify --quiet "refs/tags/v$NEXT"; then
+            echo "Tag v$NEXT already exists; no automated release was created."
           else
-            NEXT="$MAJOR.$MINOR.$((PATCH + 1))"
+            printf 'next-version=%s\n' "$NEXT" >> "$GITHUB_OUTPUT"
           fi
-
-          echo "next-version=$NEXT" >> "$GITHUB_OUTPUT"
 
   create-release:
     needs: check-release
-    if: needs.check-release.outputs.should-release == 'true'
+    if: needs.check-release.outputs.next-version != ''
     runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.created }}
 
     permissions:
       contents: write
@@ -94,43 +72,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configure Git
-        run: |
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git config --global user.name "github-actions[bot]"
-
-      - name: Generate Release Notes
+      - name: Create and validate release tag
         env:
-          BUMP_TYPE: ${{ needs.check-release.outputs.bump-type }}
-          CURRENT_VERSION: ${{ needs.check-release.outputs.current-version }}
-          NEXT_VERSION: ${{ needs.check-release.outputs.next-version }}
+          TAG_NAME: v${{ needs.check-release.outputs.next-version }}
         run: |
-          if [ "$CURRENT_VERSION" = "0.0.0" ]; then
-            COMMITS=$(git log --pretty=format:"%h - %s (%an)" HEAD)
-          else
-            COMMITS=$(git log "v${CURRENT_VERSION}..HEAD" --pretty=format:"%h - %s (%an)")
-          fi
-
-          {
-            printf 'Automated release: %s bump\n\n' "$BUMP_TYPE"
-            printf 'Previous version: %s\n' "$CURRENT_VERSION"
-            printf 'New version: %s\n\n' "$NEXT_VERSION"
-            printf '## Changes\n\n%s\n' "$COMMITS"
-          } > release-notes.md
-
-      - name: Create Release Tag
-        env:
-          NEXT_VERSION: ${{ needs.check-release.outputs.next-version }}
-        run: |
-          git tag -a "v${NEXT_VERSION}" -m "Release v${NEXT_VERSION}"
-          git push origin "v${NEXT_VERSION}"
+          git -c user.email='github-actions[bot]@users.noreply.github.com' \
+              -c user.name='github-actions[bot]' tag -a "$TAG_NAME" -m "Release $TAG_NAME"
+          # The checkout may no longer be main's tip when tests finish.
+          GITHUB_OUTPUT=/dev/null ./scripts/validate-release-tag.sh
+          git push origin "refs/tags/$TAG_NAME"
 
       - name: Create GitHub Release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
-          NEXT_VERSION: ${{ needs.check-release.outputs.next-version }}
+          TAG_NAME: v${{ needs.check-release.outputs.next-version }}
         run: |
-          gh release create "v${NEXT_VERSION}" \
-            --verify-tag \
-            --title "Release v${NEXT_VERSION}" \
-            --notes-file release-notes.md
+          gh release create "$TAG_NAME" --verify-tag --title "Release $TAG_NAME" --generate-notes
+          echo 'created=true' >> "$GITHUB_OUTPUT"

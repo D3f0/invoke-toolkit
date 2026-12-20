@@ -1,4 +1,4 @@
-name: Test, Release (if [release/bump]) and Publish
+name: Test and publish requested calendar releases
 
 on:
   push:
@@ -15,6 +15,7 @@ jobs:
     uses: ./.github/workflows/tests.yaml
 
   release:
+    needs: test
     uses: ./.github/workflows/releases.yaml
     if: github.event.pull_request.merged == true || github.event_name == 'push'
 
@@ -42,7 +43,12 @@ jobs:
           python-version: "3.13"
 
       - name: Build package
-        run: uvx --with uv-dynamic-versioning hatchling build -d ./dist/
+        env:
+          RELEASE_VERSION: ${{ needs.release.outputs.next-version }}
+        run: |
+          package_version=$(uvx --with uv-dynamic-versioning hatchling version)
+          test "$package_version" = "$RELEASE_VERSION"
+          uvx --with uv-dynamic-versioning hatchling build -d ./dist/
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # release/v1

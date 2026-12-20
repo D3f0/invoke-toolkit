@@ -2,10 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-Entries are generated automatically by [commitizen](https://commitizen-tools.github.io/commitizen/)
-on version bumps.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+Since `v2026.12.20`, releases use calendar versioning (`YYYY.M.D`, with no
+leading zeros in the month or day). Older releases retain their original versions.
 
 ---
 
@@ -50,7 +49,7 @@ on version bumps.
   when the receipt cannot be read. `uv tool upgrade invoke-toolkit` reinstalls
   only receipt requirements, so plugins installed outside
   `plugin.add`/`plugin.link` can be removed unless their trusted sources are
-  re-declared before the upgrade.
+  redeclared before the upgrade.
 - Correct the four `pydoc` commands in the task-authoring skill.
 - Make `intk -x config.show --configs` accept dot-notated paths such as
   `run.echo` in addition to whole sections; each selected path keys its own

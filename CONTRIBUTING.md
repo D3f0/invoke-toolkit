@@ -36,37 +36,29 @@ access token.
 
 ## Release Workflow
 
-Our project uses an automated release process triggered by specific keywords in commit messages and pull request titles.
+Since `v2026.12.20`, releases use calendar versions: `YYYY.M.D`, with no
+leading zeros in the month or day. For example, a release on January 5,
+2027 uses tag `v2027.1.5` and package version `2027.1.5`.
 
-### Automatic Version Bumping
+### Automatic releases
 
-The project automatically creates releases when a commit or merged pull request contains one of the following keywords:
+Use `[release patch]` in the head commit message of a push to `main`, or in
+the title or description of a pull request merged into `main`. All six existing
+keywords (`[release patch]`, `[release minor]`, `[release major]`, `[bump patch]`,
+`[bump minor]`, and `[bump major]`) now request the same calendar version.
 
-- `[release major]` or `[bump major]` - Bumps the major version (e.g., 1.0.0 → 2.0.0)
-- `[release minor]` or `[bump minor]` - Bumps the minor version (e.g., 1.0.0 → 1.1.0)
-- `[release patch]` or `[bump patch]` - Bumps the patch version (e.g., 1.0.0 → 1.0.1)
+After tests pass, the workflow takes the current UTC date and checks whether
+its tag already exists. If it does, the workflow creates and publishes nothing;
+it does not choose another version. Otherwise, it verifies that the tested
+commit is still the tip of `main`, creates the tag and GitHub Release, and
+builds and publishes the matching package to PyPI.
 
-### How It Works
+### Manual releases
 
-1. **Direct Commits to main**: When you push a commit to the main branch with one of the keywords in the commit message, the release workflow is triggered.
-
-2. **Merged Pull Requests**: When a pull request with one of the keywords in its title or description is merged to main, the release workflow is triggered.
-
-3. **Automated Release**: Once triggered, the workflow:
-   - Creates and pushes a new version tag
-   - Creates a GitHub Release with the new version
-   - Publishes the package to PyPI
-
-### Example Usage
-
-**In a commit message:**
-```
-git commit -m "Fix critical bug [release patch]"
-```
-
-**In a pull request title:**
-- Title: "Add new feature [bump minor]"
-- Description can also contain the keyword
+Use the [release skill](.agents/skills/release-invoke-toolkit/SKILL.md) to
+prepare a GitHub Release at the tip of `main`. Publishing it runs tests and
+builds and publishes the package for the validated tag. A beta tag appends
+`bN` (for example, `v2027.1.5b1`) and requires the GitHub prerelease flag.
 
 ### Testing
 
