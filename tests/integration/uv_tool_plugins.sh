@@ -42,9 +42,20 @@ EOF
 make_plugin /work/static-plugin fixture-static-plugin fixture_static static STATIC_V1
 make_plugin /work/linked-plugin fixture-linked-plugin fixture_linked linked LINKED_V1
 
+# A plugin installed outside the receipt must be reported before an upgrade can drop it.
+tool_python="$(uv tool dir)/invoke-toolkit/bin/python"
+uv pip install --python "$tool_python" /work/static-plugin
+intk -x plugin.list | grep -F "not declared in the uv tool receipt: fixture-static-plugin"
+uv pip uninstall --python "$tool_python" fixture-static-plugin
+
 intk -x plugin.add /work/static-plugin
 intk -x plugin.link /work/linked-plugin
 uv run --no-project --with pexpect /work/invoke-toolkit/tests/integration/pty_plugin_completion.py
+intk -x static.marker | grep -F STATIC_V1
+intk -x linked.marker | grep -F LINKED_V1
+
+# `uv tool upgrade` rebuilds from the uv receipt, so add and link sources must survive it.
+uv tool upgrade invoke-toolkit
 intk -x static.marker | grep -F STATIC_V1
 intk -x linked.marker | grep -F LINKED_V1
 
