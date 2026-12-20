@@ -75,4 +75,4 @@ Extended implementation classes use `Toolkit`-prefixed names, such as
 
 ## Next steps
 
-Pick the [human workflow](../humans/index.md), package a [portable task file](../pep723/index.md), or define an [agent-facing output contract](../agents/index.md). The [complete PR map](../reference/improvements.md) separates Toolkit improvements from maintenance and inherited Invoke behavior.
+Pick the [human workflow](../humans/index.md), package a [portable task file](../pep723/index.md), or define an [agent-facing output contract](../agents/index.md). The [merged-PR improvement index](../reference/improvements.md) separates Toolkit improvements from maintenance and inherited Invoke behavior.

@@ -124,7 +124,7 @@ unsigned data. New entries are stored inline in SQLite. Legacy DiskCache spill
 files are not read or deleted automatically, because their filenames are
 unauthenticated. See the [caching guide](https://d3f0.github.io/invoke-toolkit/guides/caching/).
 
-These docs describe current `main`. A previously installed PyPI release may not include every recently merged improvement; see [installation options](https://d3f0.github.io/invoke-toolkit/getting-started/installation/) and the [complete PR map](https://d3f0.github.io/invoke-toolkit/reference/improvements/).
+These docs describe current `main`. A previously installed PyPI release may not include every recently merged improvement; see [installation options](https://d3f0.github.io/invoke-toolkit/getting-started/installation/) and the [merged-PR improvement index](https://d3f0.github.io/invoke-toolkit/reference/improvements/).
 
 ## Development
 

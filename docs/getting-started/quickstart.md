@@ -111,4 +111,4 @@ Help and listing import task modules and execute their top-level statements. Kee
 - **Reusable task APIs:** [collections](../guides/collections.md), [configuration](../guides/configuration.md), and [Fields](../guides/fields.md).
 - **Git-aware discovery:** [changed-task listing](../pep723/index.md#list-changed-task-definitions), introduced in [PR #146](https://github.com/D3f0/invoke-toolkit/pull/146).
 
-For all command flags and API signatures, use the [CLI reference](../reference/cli.md) and [API reference](../reference/api.md).
+See the [CLI reference](../reference/cli.md) and [API reference](../reference/api.md) for common options and APIs. Run `intk --help` for the full CLI flag list or `intk --help TASK` for a task’s flags.

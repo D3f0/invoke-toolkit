@@ -17,7 +17,7 @@ uv run intk --disable-status hello --name agent
 ```
 
 1. **Discover:** use both `--list` and `--list-format json` for normal JSON listing.
-2. **Inspect:** read `--help TASK` for the task's docstring, flags, defaults and typed choices. Listing is a namespace description, not a complete parameter schema.
+2. **Inspect:** read `--help TASK` for the task's docstring, flags and typed choices. Ordinary parameter defaults are not listed; read the task definition if you need them. Listing is a namespace description, not a complete parameter schema.
 3. **Execute:** select an exact task name and supply explicit values for important arguments. Observe the command's exit status and output according to the task's declared contract.
 
 For a portable file, use the matching script runner instead:
@@ -42,7 +42,7 @@ uv run intk --list-plugins --list-format json
 uv run intk --list local --list-format json
 ```
 
-The last command assumes a `local` collection such as the quickstart's `local_tasks.py`. Main-task listing includes non-plugin subcollections; plugin listing includes installed entry-point collections. A no-plugin result can be a human-readable successful message rather than a JSON document, so consumers must not assume every scoped command always produces parseable JSON in every empty state. Normal listing JSON retains Invoke's schema, with task/alias/default information and nested collections.
+The last command assumes a `local` collection such as the quickstart's `local_tasks.py`. Main-task listing includes non-plugin subcollections; plugin listing includes installed entry-point collections. With no installed plugins, `--list-plugins --list-format json` exits with status 1 and writes a diagnostic to stderr instead of returning a JSON document. Normal listing JSON retains Invoke's schema, with task/alias/default information and nested collections.
 
 Listing scopes are filters, not execution permissions or plugin isolation. Imports still occur before listing. See [collections](../guides/collections.md), [plugins](../guides/plugins.md) and the [CLI reference](../reference/cli.md).
 
@@ -124,7 +124,7 @@ Save this standalone `tasks.py` in an empty directory. The task makes no writes 
 
 ```python
 # /// script
-# requires-python = ">=3.10"
+# requires-python = ">=3.11"
 # dependencies = ["invoke-toolkit"]
 # ///
 from invoke_toolkit import Context, script, task

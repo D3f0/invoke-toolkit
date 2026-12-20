@@ -9,6 +9,15 @@ leading zeros in the month or day). Older releases retain their original version
 ---
 
 ## Unreleased
+
+### Fixed
+
+- Show each plugin's bracketed collection entry point names in
+  `intk -x plugin.list`; the Rich console read `[name]` as style markup and
+  silently dropped them from the listing line.
+
+## 2026.12.20
+
 ### Added
 
 - `--skill` prints a compact agent guide for tool installs and PEP 723 scripts
@@ -44,9 +53,6 @@ leading zeros in the month or day). Older releases retain their original version
 
 ### Fixed
 
-- Show each plugin's bracketed collection entry point names in
-  `intk -x plugin.list`; the Rich console read `[name]` as style markup and
-  silently dropped them from the listing line.
 - Warn from `intk -x plugin.list` when an installed collection plugin has no
   matching requirement in the uv tool receipt, and report unknown source state
   when the receipt cannot be read. `uv tool upgrade invoke-toolkit` reinstalls
@@ -90,8 +96,7 @@ leading zeros in the month or day). Older releases retain their original version
   prevent the scratch-file ignore rule from omitting it in fresh checkouts.
 - Require AnyIO >=4.14.2 for runtime TLS fixes. Update locked Black, FileLock,
   urllib3, uv and virtualenv to patched releases, with security version floors.
-  Development and CI groups now require Python >=3.11 for patched FileLock;
-  Python 3.10 remains supported for runtime installation.
+  The library, development and CI environments require Python 3.11 or newer.
 
 ### Breaking Changes
 

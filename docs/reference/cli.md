@@ -47,9 +47,9 @@ Task discovery imports Python modules and installed plugins. Keep imports free o
 | `--disable-status`, `--ds` | Disable Rich status contexts; useful for debugging and noninteractive execution |
 | `--show-command-output`, `-O` | Show recent synchronous subprocess output beneath an active status spinner |
 | `--init-shell` | Initialize the synchronous runner shell from `$SHELL` |
-| `--redact-stdout`, `--So` | Redact configured environment secrets from rendered stdout |
-| `--redact-stderr`, `--Se` | Redact configured environment secrets from rendered stderr |
-| `--redact-pattern`, `--Sp` | Supply redaction patterns; see the output redaction guide |
+| `--redact-stdout`, `--So` | Select rendered stdout for redaction; requires `--redact-pattern` |
+| `--redact-stderr`, `--Se` | Select rendered stderr for redaction; requires `--redact-pattern` |
+| `--redact-pattern`, `--Sp` | Supply patterns for environment variable names; selects both streams if neither stream flag is set |
 
 ```console
 intk --disable-status hello

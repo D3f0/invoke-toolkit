@@ -5,11 +5,8 @@ Invoke Toolkit is both a Python library and a CLI. Choose an environment that co
 ## As a tool
 
 ```bash
-uv tool install invoke-toolkit[full]
+uv tool install 'invoke-toolkit[full]'
 ```
-
-
-
 
 ## Compatibility and release scope
 
