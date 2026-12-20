@@ -13,8 +13,9 @@ leading zeros in the month or day). Older releases retain their original version
 ### Added
 
 - A scheduled documentation refresh workflow that reports stale guide text every
-  Monday, rolls shipped changelog entries under their release heading, and
-  proposes one human-reviewed pull request restricted to documentation files.
+  Monday, rolls shipped changelog entries under their release heading in its own
+  runner, and proves the rolled tree builds and spells. It writes nothing to the
+  repository and opens no pull request.
 
 ### Fixed
 

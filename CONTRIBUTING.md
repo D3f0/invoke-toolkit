@@ -38,41 +38,24 @@ access token.
 
 `.github/workflows/docs-refresh.yaml` keeps the source documentation current. It
 runs every Monday at 06:17 UTC and on manual dispatch, and it is a separate
-workflow so the Pages deployment tokens never reach a job that can write.
+workflow from `docs.yaml` so the Pages deployment tokens never meet a job at all.
 
-The `check` job is read-only: it holds `contents: read` and `pull-requests: read`,
-the second for the merged pull-request snapshot it compares the index against. It
-writes no repository data. It reports documentation drift to the run summary and
-to the proposed pull request body, rolls the changelog, and runs the strict build
-and the spelling check on the tree the pull request would contain. That ordering
-matters: a pull request opened with `GITHUB_TOKEN` does not start its own
-`pull_request` workflows until a maintainer approves the run, so `docs.yaml`
-cannot be its only check. Drift on its own never fails the job: a stale index row
-or a version floor is a line in the report. The job fails only when one of its own
-checks fails — the strict build, the spelling check, a changed path outside
-`docs/`, `README.md` and `CHANGELOG.md`, pull request text carrying a `[release …]`
-or `[bump …]` keyword (which would request a release when the pull request
-merges), or a changelog the rollover will not rewrite without a person.
+It reports only. It holds `contents: read` and `pull-requests: read`, the second
+for the merged pull-request snapshot it compares the index against, and it writes
+nothing to the repository: no branch, no commit, no pull request and no setting.
+Automated proposals are deliberately off until a workflow-written commit can be
+told apart from anybody else's — an author string, the account GitHub links to a
+commit address and a note in a pull request body are all the pusher's to set —
+and a guard that cannot prove that ownership would put a person's commit at risk.
 
-The `propose` job runs only for `main` and only when a change is available. It
-holds `contents: write` and `pull-requests: write`. It applies the patch to the
-exact commit the check job built and refuses a base that moved since; it repeats
-both gates; and it opens or updates its own single pull request with `gh`. It
-never rewrites `bot/docs-refresh`. When the branch already holds the tree this
-run verified, it changes nothing and the open pull request keeps its commit,
-title and body. Otherwise it pushes that tree as one more commit on top of
-whatever the branch holds. Nothing a token writes proves who wrote a commit — an
-author string, the account GitHub links to a commit address, and a note in the
-pull request body are all the pusher's to set — so the workflow discards no
-commit at all. A commit somebody else pushed stays in the branch's history while
-the reviewed tree replaces its content, and a push that races another fails the
-fast-forward instead of overwriting it. It uses no third-party action or Pages,
-PyPI or personal token for its writes. Opening the pull request depends on the
-repository-wide setting **Settings → Actions → General → Allow GitHub Actions to create and
-approve pull requests**, which covers creation and approval in one switch. It is
-off here: until a repository administrator turns it on, once the safeguards above
-are in place and are the reason to turn it on, the `propose` job stops with that
-message and the run summary still carries the report.
+Each run reports documentation drift to its run summary, rolls the changelog in
+its own runner, and proves the rolled tree builds and spells. Drift on its own
+never fails the job: a stale index row, an index row without a merged pull
+request, a version floor or entries the latest release already shipped are lines
+in the report. The job fails only when its own checks fail: the strict build, the
+spelling check, or a changelog the rollover will not rewrite without a person.
+A maintainer who wants the rolled changelog commits it by hand, which is the same
+edit the helper makes locally.
 
 The helper scripts are standard-library Python and run from the repository root:
 
@@ -92,7 +75,8 @@ roll: the script says so and exits zero.
 `check_docs_freshness.py report` compares the improvement index with a merged
 pull-request snapshot and checks changelog coverage, documented extras and version
 floors; it reports drift and never fails on it. Its `gate-paths` and `gate-text`
-subcommands are the two gates above and can be run by hand.
+subcommands check a patch's paths and its pull request text; run by hand they
+are the check a proposal would need before anybody opens one.
 
 ## Release Workflow
 

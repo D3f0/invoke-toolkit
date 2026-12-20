@@ -1,10 +1,11 @@
 name: Docs refresh
 
-# Refreshes the source documentation on a schedule and opens one human-reviewed
-# pull request when a deterministic update is available. It is deliberately a
-# separate workflow from docs.yaml so the Pages deployment tokens never reach a
-# job that holds a write token, and it never merges, never pushes to main and
-# never uses a third-party action for its writes.
+# Reports source documentation that has drifted from the merged pull requests,
+# rolls the changelog in its own runner, and proves the result builds. It writes
+# nothing to the repository and opens no pull request: automated proposals stay
+# off until a workflow-authored commit can be told from anybody else's. It has no
+# token beyond a read one, so the Pages deployment tokens in docs.yaml never meet
+# a job that can write.
 
 on:
   schedule:
@@ -29,9 +30,6 @@ jobs:
       # authenticated read permission is separate from the repository contents.
       contents: read
       pull-requests: read
-    outputs:
-      changed: ${{ steps.patch.outputs.changed }}
-      base: ${{ steps.base.outputs.sha }}
     steps:
       - name: Check out main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -39,13 +37,6 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Record the checked commit
-        # The strict build below covers this commit's tree. The propose job
-        # applies the patch only here, so the tree that passed is the tree the
-        # pull request contains.
-        id: base
-        run: printf 'sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
@@ -82,37 +73,9 @@ jobs:
         # stable tag already shipped and exits non-zero when a person must decide.
         run: python3 scripts/roll_changelog.py
 
-      - name: Collect the changed paths
-        run: |
-          git add --all
-          # --no-renames keeps both sides of a rename: a move out of src/ must
-          # show the path it leaves, which rename detection would hide.
-          git diff --cached --name-only --no-renames -z > "$RUNNER_TEMP/changed-paths.txt"
-
-      - name: Gate the changed paths
-        run: |
-          python3 scripts/check_docs_freshness.py gate-paths \
-            --paths-from "$RUNNER_TEMP/changed-paths.txt"
-
-      - name: Compose the proposed pull request text
-        run: |
-          python3 scripts/check_docs_freshness.py pr-text \
-            --merged-prs "$RUNNER_TEMP/merged-prs.json" \
-            --changed-paths "$RUNNER_TEMP/changed-paths.txt" \
-            --output-dir "$RUNNER_TEMP/pr"
-
-      - name: Gate the proposed pull request text
-        # A pull request title or body that carries a release keyword would make
-        # the release workflow tag and publish on merge, so it is refused here.
-        run: |
-          python3 scripts/check_docs_freshness.py gate-text \
-            --title-file "$RUNNER_TEMP/pr/pr-title.txt" \
-            --body-file "$RUNNER_TEMP/pr/pr-body.md"
-
       # The strict build and the spelling check run after the rollover so they
-      # cover the exact tree the pull request will contain: a pull request opened
-      # with GITHUB_TOKEN does not start its own pull_request workflows until a
-      # maintainer approves the run.
+      # cover the tree a maintainer commits: the rollover edits the changelog in
+      # place, and these prove the result builds and spells.
       - name: Build documentation strictly
         run: uv run --locked --only-group doc zensical build --clean --strict
 
@@ -123,217 +86,10 @@ jobs:
           --skip=tests/original_invoke/*
           docs README.md CHANGELOG.md
 
-      - name: Write the documentation patch
-        id: patch
+      - name: List the files the rollover changed
         run: |
+          git add --all
+          git diff --cached --stat >> "$GITHUB_STEP_SUMMARY"
           if git diff --cached --quiet; then
-            printf 'changed=false\n' >> "$GITHUB_OUTPUT"
-            {
-              printf '\n'
-              printf 'No documentation update is proposed by this run.\n'
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            printf '\nThe rollover changed no file.\n' >> "$GITHUB_STEP_SUMMARY"
           fi
-          git diff --cached --binary > "$RUNNER_TEMP/docs-refresh.patch"
-          printf 'changed=true\n' >> "$GITHUB_OUTPUT"
-
-      - name: Upload the documentation patch
-        if: steps.patch.outputs.changed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: docs-refresh
-          if-no-files-found: error
-          retention-days: 7
-          path: |
-            ${{ runner.temp }}/docs-refresh.patch
-            ${{ runner.temp }}/pr/pr-title.txt
-            ${{ runner.temp }}/pr/pr-body.md
-
-  propose:
-    name: Propose the documentation update
-    needs: check
-    if: needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Check out the repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Authenticate this job's git commands
-        # The checkout keeps no credential of its own. This job alone sets the
-        # token, in its own git config, for the fetches and the one branch push.
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          git remote set-url origin "https://x-access-token:$GH_TOKEN@github.com/$REPOSITORY.git"
-
-      - name: Download the documentation patch
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: docs-refresh
-          path: ${{ runner.temp }}/docs-refresh
-
-      - name: Refuse a patch built on a base that moved
-        env:
-          CHECKED_BASE: ${{ needs.check.outputs.base }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
-          current="$(git rev-parse refs/remotes/origin/main)"
-          if [ "$current" != "$CHECKED_BASE" ]; then
-            echo "::error::main moved from ${CHECKED_BASE} to ${current} after the check job built its tree, so this patch was never built or checked. Re-run the workflow."
-            exit 1
-          fi
-          # -B from the checked commit creates the branch when it does not exist
-          # and converges it when it does, so the bot keeps one open pull request.
-          git checkout -B bot/docs-refresh "$CHECKED_BASE"
-
-      - name: Read the bot branch before writing
-        id: bot-branch
-        env:
-          BRANCH: bot/docs-refresh
-        run: |
-          set -euo pipefail
-          observed="$(git ls-remote --heads origin "refs/heads/$BRANCH")"
-          if [ -z "$observed" ]; then
-            printf 'state=absent\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          ref="$(printf '%s\n' "$observed" | cut -f2)"
-          head="$(printf '%s\n' "$observed" | cut -f1)"
-          if [ "$ref" != "refs/heads/$BRANCH" ]; then
-            echo "::error::The remote answered with '$ref' for $BRANCH; the workflow writes no other ref."
-            exit 1
-          fi
-          # The + lets the read follow a branch this workflow rewrote itself; the
-          # commit is compared with the ref just observed either way.
-          git fetch --no-tags origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
-          # A git failure here stops the job: an unread branch is never treated
-          # as this workflow's own.
-          if [ "$(git rev-parse "refs/remotes/origin/$BRANCH")" != "$head" ]; then
-            echo "::error::$BRANCH moved while it was being read; nothing was written. Re-run the workflow."
-            exit 1
-          fi
-          printf 'state=present\nhead=%s\n' "$head" >> "$GITHUB_OUTPUT"
-
-      - name: Find this workflow's pull request before writing
-        id: pull-request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          BRANCH: bot/docs-refresh
-          BOT_LOGIN: github-actions[bot]
-        run: |
-          set -euo pipefail
-          # gh pr list reports an app actor as app/github-actions, while the REST
-          # endpoint reports the same actor as github-actions[bot] of type Bot.
-          # This reads REST once and compares that documented spelling.
-          pulls="$(gh api \
-            "repos/$REPOSITORY/pulls?state=open&head=${REPOSITORY%%/*}:$BRANCH&per_page=100")"
-          total="$(printf '%s' "$pulls" | jq 'length')"
-          own="$(printf '%s' "$pulls" | jq -r \
-            --arg repo "$REPOSITORY" --arg login "$BOT_LOGIN" \
-            '.[] | select(.head.repo.full_name == $repo
-              and .base.ref == "main"
-              and .user.type == "Bot"
-              and .user.login == $login) | .number')"
-          if [ "$total" -eq 0 ]; then
-            printf 'state=absent\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          if [ "$total" -eq 1 ] && [ -n "$own" ]; then
-            printf 'state=own\nnumber=%s\n' "$own" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          echo "::error::A pull request for $BRANCH is not this workflow's own proposal on main. Close it or move it before the next run writes."
-          exit 1
-
-      - name: Apply the patch to the checked tree
-        run: |
-          set -euo pipefail
-          git apply --index "$RUNNER_TEMP/docs-refresh/docs-refresh.patch"
-          git diff --cached --name-only --no-renames -z > "$RUNNER_TEMP/changed-paths.txt"
-
-      - name: Gate the patch about to be pushed
-        run: |
-          set -euo pipefail
-          if git diff --cached --quiet; then
-            echo "::error::The downloaded patch is empty."
-            exit 1
-          fi
-          python3 scripts/check_docs_freshness.py gate-paths \
-            --paths-from "$RUNNER_TEMP/changed-paths.txt"
-          python3 scripts/check_docs_freshness.py gate-text \
-            --title-file "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt" \
-            --body-file "$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
-
-      - name: Commit on the bot branch
-        run: |
-          set -euo pipefail
-          title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
-          git -c user.name='github-actions[bot]' \
-            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m "$title"
-
-      - name: Push the bot branch
-        id: push
-        env:
-          BRANCH: bot/docs-refresh
-          PREVIOUS_STATE: ${{ steps.bot-branch.outputs.state }}
-          PREVIOUS_HEAD: ${{ steps.bot-branch.outputs.head }}
-        run: |
-          set -euo pipefail
-          commit=HEAD
-          if [ "$PREVIOUS_STATE" = "present" ]; then
-            if [ "$(git rev-parse "refs/remotes/origin/$BRANCH^{tree}")" \
-              = "$(git rev-parse 'HEAD^{tree}')" ]; then
-              echo "This run proposes nothing new; the branch keeps its commit so the open pull request and its review are untouched."
-              printf 'changed=false\n' >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            # Nothing a token writes proves who wrote a commit, so this branch is
-            # never rewritten: the tree that passed both gates goes on top of it.
-            # A commit somebody else pushed stays in the history, its content
-            # replaced by the reviewed tree, and a concurrent push fails the
-            # fast-forward instead of being overwritten.
-            title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
-            commit="$(git -c user.name='github-actions[bot]' \
-              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit-tree 'HEAD^{tree}' -p "refs/remotes/origin/$BRANCH" -m "$title")"
-          fi
-          git push origin "$commit:refs/heads/$BRANCH"
-          printf 'changed=true\n' >> "$GITHUB_OUTPUT"
-
-      - name: Open or update the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: bot/docs-refresh
-          STATE: ${{ steps.pull-request.outputs.state }}
-          NUMBER: ${{ steps.pull-request.outputs.number }}
-          CHANGED: ${{ steps.push.outputs.changed }}
-        run: |
-          set -euo pipefail
-          title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
-          body="$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
-          if [ "$STATE" = "own" ]; then
-            if [ "$CHANGED" = "false" ]; then
-              echo "This run proposes nothing new; pull request #$NUMBER keeps its commit, title and body."
-              exit 0
-            fi
-            gh pr edit "$NUMBER" --title "$title" --body-file "$body"
-            printf 'Updated pull request #%s.\n' "$NUMBER"
-            exit 0
-          fi
-          gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" \
-            || {
-              echo "::error::Could not open the pull request. A repository administrator must allow GitHub Actions to create pull requests in Settings, Actions, General."
-              exit 1
-            }
