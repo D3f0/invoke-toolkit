@@ -1,0 +1,254 @@
+name: Docs refresh
+
+# Refreshes the source documentation on a schedule and opens one human-reviewed
+# pull request when a deterministic update is available. It is deliberately a
+# separate workflow from docs.yaml so the Pages deployment tokens never reach a
+# job that holds a write token, and it never merges, never pushes to main and
+# never uses a third-party action for its writes.
+
+on:
+  schedule:
+    # Mondays 06:17 UTC (09:17 in Nairobi): drift is caught within seven days.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-refresh
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check documentation freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.patch.outputs.changed }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+        with:
+          version: "0.12.22"
+          enable-cache: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+
+      - name: Install locked documentation dependencies
+        run: uv sync --locked --only-group doc
+
+      - name: Collect merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh api --paginate --slurp "repos/$REPOSITORY/pulls?state=closed&per_page=100" \
+            > "$RUNNER_TEMP/merged-prs.json"
+
+      - name: Report documentation freshness
+        # Runs before the rollover so the run summary always carries the report,
+        # even when the rollover stops for a person to decide.
+        run: |
+          python3 scripts/check_docs_freshness.py report \
+            --merged-prs "$RUNNER_TEMP/merged-prs.json" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Roll the changelog
+        # The only edit this workflow makes by itself. It moves entries the latest
+        # stable tag already shipped and exits non-zero when a person must decide.
+        run: python3 scripts/roll_changelog.py
+
+      - name: Collect the changed paths
+        run: |
+          git add --all
+          git diff --cached --name-only > "$RUNNER_TEMP/changed-paths.txt"
+
+      - name: Gate the changed paths
+        run: |
+          python3 scripts/check_docs_freshness.py gate-paths \
+            --paths-from "$RUNNER_TEMP/changed-paths.txt"
+
+      - name: Compose the proposed pull request text
+        run: |
+          python3 scripts/check_docs_freshness.py pr-text \
+            --merged-prs "$RUNNER_TEMP/merged-prs.json" \
+            --changed-paths "$RUNNER_TEMP/changed-paths.txt" \
+            --output-dir "$RUNNER_TEMP/pr"
+
+      - name: Gate the proposed pull request text
+        # A pull request title or body that carries a release keyword would make
+        # the release workflow tag and publish on merge, so it is refused here.
+        run: |
+          python3 scripts/check_docs_freshness.py gate-text \
+            --title-file "$RUNNER_TEMP/pr/pr-title.txt" \
+            --body-file "$RUNNER_TEMP/pr/pr-body.md"
+
+      # The strict build and the spelling check run after the rollover so they
+      # cover the exact tree the pull request will contain: a pull request opened
+      # with GITHUB_TOKEN does not start its own pull_request workflows until a
+      # maintainer approves the run.
+      - name: Build documentation strictly
+        run: uv run --locked --only-group doc zensical build --clean --strict
+
+      - name: Check spelling
+        run: >-
+          uvx --from codespell==2.4.1 codespell
+          --ignore-words-list=halp
+          --skip=tests/original_invoke/*
+          docs README.md CHANGELOG.md
+
+      - name: Write the documentation patch
+        id: patch
+        run: |
+          if git diff --cached --quiet; then
+            printf 'changed=false\n' >> "$GITHUB_OUTPUT"
+            {
+              printf '\n'
+              printf 'No documentation update is proposed by this run.\n'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git diff --cached --binary > "$RUNNER_TEMP/docs-refresh.patch"
+          printf 'changed=true\n' >> "$GITHUB_OUTPUT"
+
+      - name: Upload the documentation patch
+        if: steps.patch.outputs.changed == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-refresh
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/docs-refresh.patch
+            ${{ runner.temp }}/pr/pr-title.txt
+            ${{ runner.temp }}/pr/pr-body.md
+
+  propose:
+    name: Propose the documentation update
+    needs: check
+    if: needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Authenticate this job's git commands
+        # The checkout keeps no credential of its own. This job alone sets the
+        # token, in its own git config, for the fetches and the one branch push.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git remote set-url origin "https://x-access-token:$GH_TOKEN@github.com/$REPOSITORY.git"
+
+      - name: Download the documentation patch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: docs-refresh
+          path: ${{ runner.temp }}/docs-refresh
+
+      - name: Refuse a bot branch that holds someone else's commits
+        id: bot-branch
+        env:
+          BRANCH: bot/docs-refresh
+        run: |
+          set -euo pipefail
+          bot='41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            git fetch --no-tags origin "refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+            head="$(git rev-parse --verify "refs/remotes/origin/$BRANCH")"
+            printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+            foreign="$(git log --format='%ae %ce' \
+              "refs/remotes/origin/main..refs/remotes/origin/$BRANCH" \
+              | grep -v -F -x -e "$bot $bot" || true)"
+            if [ -n "$foreign" ]; then
+              echo "::error::The $BRANCH branch carries commits this workflow did not author. Move or close them before the next run rewrites the branch."
+              exit 1
+            fi
+          fi
+
+      - name: Apply the patch to a branch from main
+        run: |
+          set -euo pipefail
+          # -B from main creates the branch when it does not exist and converges
+          # it when it does, so the bot keeps exactly one open pull request.
+          git checkout -B bot/docs-refresh origin/main
+          git apply --index "$RUNNER_TEMP/docs-refresh/docs-refresh.patch"
+          git diff --cached --name-only > "$RUNNER_TEMP/changed-paths.txt"
+
+      - name: Gate the patch about to be pushed
+        run: |
+          set -euo pipefail
+          if git diff --cached --quiet; then
+            echo "::error::The downloaded patch is empty."
+            exit 1
+          fi
+          python3 scripts/check_docs_freshness.py gate-paths \
+            --paths-from "$RUNNER_TEMP/changed-paths.txt"
+          python3 scripts/check_docs_freshness.py gate-text \
+            --title-file "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt" \
+            --body-file "$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
+
+      - name: Commit on the bot branch
+        run: |
+          set -euo pipefail
+          title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "$title"
+
+      - name: Push the bot branch
+        env:
+          BRANCH: bot/docs-refresh
+          PREVIOUS_HEAD: ${{ steps.bot-branch.outputs.head }}
+        run: |
+          set -euo pipefail
+          if [ -n "${PREVIOUS_HEAD:-}" ]; then
+            git push \
+              --force-with-lease="refs/heads/$BRANCH:$PREVIOUS_HEAD" \
+              origin "HEAD:refs/heads/$BRANCH"
+          else
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: bot/docs-refresh
+        run: |
+          set -euo pipefail
+          title="$(cat "$RUNNER_TEMP/docs-refresh/pr/pr-title.txt")"
+          body="$RUNNER_TEMP/docs-refresh/pr/pr-body.md"
+          number="$(gh pr list --head "$BRANCH" --state open --json number \
+            --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file "$body"
+            printf 'Updated pull request #%s.\n' "$number"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$body" \
+              || {
+                echo "::error::Could not open the pull request. A repository administrator must allow GitHub Actions to create pull requests in Settings, Actions, General."
+                exit 1
+              }
+          fi

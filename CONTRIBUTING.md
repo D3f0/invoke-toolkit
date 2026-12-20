@@ -34,6 +34,48 @@ the site. Keep the `github-pages` environment's deployment policy restricted to
 maintain. The workflow does not enable Pages automatically or require a personal
 access token.
 
+### Scheduled documentation refresh
+
+`.github/workflows/docs-refresh.yaml` keeps the source documentation current. It
+runs every Monday at 06:17 UTC and on manual dispatch, and it is a separate
+workflow so the Pages deployment tokens never reach a job that can write.
+
+The `check` job holds `contents: read` only. It reports documentation drift to
+the run summary, rolls the changelog, and runs the strict build and the spelling
+check on the tree the pull request would contain. That ordering matters:
+a pull request opened with `GITHUB_TOKEN` does not start its own
+`pull_request` workflows until a maintainer approves the run, so `docs.yaml`
+cannot be its only check. Staleness never fails this job; only two gates do —
+a changed path outside `docs/`, `README.md` and `CHANGELOG.md`, and pull request
+text carrying a `[release …]` or `[bump …]` keyword, which would request a release
+when the pull request merges.
+
+The `propose` job runs only for `main` and only when a change is available. It
+holds `contents: write` and `pull-requests: write`, refuses to rewrite a
+`bot/docs-refresh` branch that carries commits it did not author, applies the
+patch, repeats both gates, and opens or updates one pull request with `gh`. It
+never merges, never pushes to `main`, and uses no third-party action or Pages,
+PyPI or personal token for its writes. Opening that pull request needs a
+repository administrator to enable **Settings → Actions → General → Allow GitHub
+Actions to create pull requests**; until then the `propose` job fails with that
+message and the run summary still carries the report.
+
+The helper scripts are standard-library Python and run from the repository root:
+
+```console
+python3 scripts/roll_changelog.py
+python3 scripts/check_docs_freshness.py report --merged-prs merged-prs.json
+```
+
+`roll_changelog.py` moves exactly the entries the latest stable tag shipped under
+its `## YYYY.M.D` heading and leaves later entries under `Unreleased`. It writes
+nothing when the section already exists, and exits non-zero without writing when
+an entry was renamed after the tag or when a prerelease is the newest tag.
+`check_docs_freshness.py report` compares the improvement index with a merged
+pull-request snapshot and checks changelog coverage, documented extras and version
+floors; it reports drift and never fails on it. Its `gate-paths` and `gate-text`
+subcommands are the two gates above and can be run by hand.
+
 ## Release Workflow
 
 Since `v2026.12.20`, releases use calendar versions: `YYYY.M.D`, with no

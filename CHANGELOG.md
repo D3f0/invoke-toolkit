@@ -10,6 +10,12 @@ leading zeros in the month or day). Older releases retain their original version
 
 ## Unreleased
 
+### Added
+
+- A scheduled documentation refresh workflow that reports stale guide text every
+  Monday, rolls shipped changelog entries under their release heading, and
+  proposes one human-reviewed pull request restricted to documentation files.
+
 ### Fixed
 
 - Show each plugin's bracketed collection entry point names in
