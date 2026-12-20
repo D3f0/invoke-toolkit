@@ -59,14 +59,14 @@ holds `contents: write` and `pull-requests: write`. It applies the patch to the
 exact commit the check job built and refuses a base that moved since; it repeats
 both gates; and it opens or updates its own single pull request with `gh`. It
 replaces a `bot/docs-refresh` branch only when nothing can be lost: the branch does
-not exist, it is already merged, or it still holds the tree the workflow recorded
-in its pull request body. A commit's author string belongs to whoever pushed it,
-so any other branch state waits for a person to close the proposal and delete the
-branch.
-When a run proposes the same content as the open pull request, it leaves the
-branch and that review alone instead of replacing the commit. It never merges,
-never pushes to `main`, and uses no third-party action or Pages, PyPI or personal
-token for its writes. Opening the pull request depends on the repository-wide
+not exist, or its commit is already in `main`. Everything a token writes — an
+author string, the account GitHub links to a commit address, a note in the pull
+request body — is the pusher's to set, so the workflow claims no authorship of
+its own. While an open proposal holds a commit `main` does not, the run stops and
+says so: merge the proposal, or close it and delete the branch, before the next
+run. When a run proposes the same content as the open pull request, it leaves the
+branch and that review alone. It never merges, never pushes to `main`, and uses
+no third-party action or Pages, PyPI or personal token for its writes. Opening the pull request depends on the repository-wide
 setting **Settings → Actions → General → Allow GitHub Actions to create and
 approve pull requests**, which covers creation and approval in one switch. It is
 off here: until a repository administrator turns it on, once the safeguards above

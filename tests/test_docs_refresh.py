@@ -169,6 +169,25 @@ def test_freshness_report_lists_duplicate_rows_and_rows_for_unmerged_pulls(
     assert "covers" not in result.stdout
 
 
+# A row whose pull request was never merged documents work that does not exist
+# yet, so the audit names it on its own rather than trusting the index.
+def test_freshness_report_flags_a_row_for_an_unmerged_pull_request(
+    repository: Path, tmp_path: Path
+) -> None:
+    index = repository / "docs/reference/improvements.md"
+    index.write_text(
+        INDEX
+        + "| [#9: closed](https://github.com/example/invoke-toolkit/pull/9) | Closed | [Details](../guides/installation.md) |\n",
+        encoding="utf-8",
+    )
+    merged = snapshot(tmp_path, (1, "first"), (2, "second"))
+
+    result = report(repository, merged)
+
+    assert result.returncode == 0, result.stderr
+    assert "does not list as merged: #9" in result.stdout
+
+
 def test_freshness_report_never_fails_on_stale_documentation(
     repository: Path, tmp_path: Path
 ) -> None:
