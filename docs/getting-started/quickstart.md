@@ -1,10 +1,10 @@
 # Your first task
 
-Start with a Python project containing Invoke Toolkit ([installation](installation.md)). This example performs no subprocess or network work: it makes the task interface easy to see.
+Start with the `intk` CLI on your `PATH` (`uv tool install invoke-toolkit`; see [installation](installation.md)). For a standalone file with inline dependencies, use the [PEP 723 guide](../pep723/index.md). This example performs no subprocess or network work: it makes the task interface easy to see.
 
 ## Define a task
 
-Save `tasks.py` in the project directory:
+Save `tasks.py` in your working directory:
 
 ```python
 from invoke_toolkit import Context, task
@@ -21,17 +21,17 @@ def hello(ctx: Context, name: str = "toolkit") -> None:
 From the directory containing the file:
 
 ```sh
-uv run intk --list
-uv run intk --help hello
-uv run intk hello --name toolkit
+intk --list
+intk --help hello
+intk hello --name toolkit
 ```
 
 `--list` shows available task names and descriptions. `--help hello` shows arguments for that task. The function's docstring is the task description, and its `name` parameter becomes `--name` with the declared default. Function names with underscores become dashed CLI names by default—standard Invoke behavior.
 
-If you installed Toolkit directly in an activated environment, use `intk` instead of `uv run intk`. To begin task search in a different directory:
+To begin task search in a different directory:
 
 ```sh
-uv run intk --search-root . --list
+intk --search-root . --list
 ```
 
 ## Add a typed choice
@@ -60,9 +60,9 @@ def hello(
 Toolkit validates the Literal value and includes the available choices in help ([PR #38](https://github.com/D3f0/invoke-toolkit/pull/38), [PR #41](https://github.com/D3f0/invoke-toolkit/pull/41)):
 
 ```sh
-uv run intk --help hello
-uv run intk hello --name toolkit --style friendly
-uv run intk hello --name toolkit --style formal
+intk --help hello
+intk hello --name toolkit --style friendly
+intk hello --name toolkit --style formal
 ```
 
 `Annotated` keeps argument help next to the type. Enum choices, path conversion and completion markers are covered in [typed arguments](../guides/typed-arguments.md).
@@ -86,8 +86,8 @@ def where(ctx: Context) -> None:
 Run:
 
 ```sh
-uv run intk --list
-uv run intk local.where
+intk --list
+intk local.where
 ```
 
 Toolkit loads these tasks under `local` ([PR #21](https://github.com/D3f0/invoke-toolkit/pull/21)). Loading is tied to the resolved task/search directory, not a global personal-tasks directory. A main task or alias named `local` takes precedence and causes `local_tasks.py` to be skipped with a warning ([PR #133](https://github.com/D3f0/invoke-toolkit/pull/133)). See [collections](../guides/collections.md) for discovery and namespace details.
@@ -95,8 +95,8 @@ Toolkit loads these tasks under `local` ([PR #21](https://github.com/D3f0/invoke
 ## Let an agent discover the same interface
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --disable-status hello --name agent --style formal
+intk --list --list-format json
+intk --disable-status hello --name agent --style formal
 ```
 
 Both `--list` and `--list-format json` are needed for normal JSON discovery. The format flag alone does not request listing or convert task output to JSON. The `hello` task above deliberately emits a plain string; choose an explicit output contract for machine consumers in the [agent guide](../agents/index.md).

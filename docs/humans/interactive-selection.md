@@ -29,8 +29,8 @@ def choose(ctx: Context, environment: str = "") -> None:
 ```
 
 ```sh
-uv run intk choose
-uv run intk choose --environment staging
+intk choose
+intk choose --environment staging
 ```
 
 The explicit argument bypasses the prompt. Agents and CI should use that path rather than trying to drive the interactive selector. Keep prompts inside task bodies: listing, help and completion still import the module.
@@ -67,7 +67,7 @@ def choose_files(ctx: Context) -> None:
 ```
 
 ```sh
-uv run intk choose-files
+intk choose-files
 ```
 
 With fzf, `multi=True` enables its multi-select UI. Use `preview` for an fzf preview command and `preview_window` for its layout. Extra keyword names become flags with underscores changed to dashes; true booleans add flags, while other values become `--flag=value`. Values containing spaces are quoted by the implementation ([PR #81](https://github.com/D3f0/invoke-toolkit/pull/81)).
@@ -102,7 +102,7 @@ def choose_branch(ctx: Context) -> None:
 ```
 
 ```sh
-uv run intk choose-branch
+intk choose-branch
 ```
 
 The command executes even when selection falls back to Rich. Interactive helpers are synchronous; do not assume they are suitable inside a native async task.
@@ -128,7 +128,7 @@ fuzzy_finder:
 For one invocation in a POSIX shell:
 
 ```sh
-INVOKE_FUZZY_FINDER_FORCE_FALLBACK=1 uv run intk choose
+INVOKE_FUZZY_FINDER_FORCE_FALLBACK=1 intk choose
 ```
 
 Set `force_fallback: false` to allow fzf again. Set `show_warnings: false` to silence the once-per-process missing/disabled-fzf notice. These notices use `ctx.print_err()` ([PR #83](https://github.com/D3f0/invoke-toolkit/pull/83)); the numbered fallback UI itself is a human-facing stdout interface, so do not use it in a JSON-only execution path. Configuration access was simplified in [PR #82](https://github.com/D3f0/invoke-toolkit/pull/82).

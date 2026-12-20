@@ -8,12 +8,12 @@ The same task code can offer [Rich terminal feedback](../humans/rich-output.md) 
 
 ## Discover, inspect, execute
 
-Start in a trusted project with Toolkit installed ([installation](../getting-started/installation.md)). With the quickstart's `tasks.py`:
+Start in a trusted project with Toolkit installed ([installation](../getting-started/installation.md)). With the quickstart's `tasks.py` and the installed `intk` CLI:
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --help hello
-uv run intk --disable-status hello --name agent
+intk --list --list-format json
+intk --help hello
+intk --disable-status hello --name agent
 ```
 
 1. **Discover:** use both `--list` and `--list-format json` for normal JSON listing.
@@ -37,9 +37,9 @@ Create `portable_tasks.py` from the [complete PEP 723 example](../pep723/index.m
 Toolkit adds main/plugin listing scopes ([PR #120](https://github.com/D3f0/invoke-toolkit/pull/120)):
 
 ```sh
-uv run intk --list-tasks --list-format json
-uv run intk --list-plugins --list-format json
-uv run intk --list local --list-format json
+intk --list-tasks --list-format json
+intk --list-plugins --list-format json
+intk --list local --list-format json
 ```
 
 The last command assumes a `local` collection such as the quickstart's `local_tasks.py`. Main-task listing includes non-plugin subcollections; plugin listing includes installed entry-point collections. With no installed plugins, `--list-plugins --list-format json` exits with status 1 and writes a diagnostic to stderr instead of returning a JSON document. Normal listing JSON retains Invoke's schema, with task/alias/default information and nested collections.
@@ -69,16 +69,16 @@ def report(ctx: Context, count: int = 3) -> None:
 ```
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --help report
-uv run intk --disable-status report --count 5
+intk --list --list-format json
+intk --help report
+intk --disable-status report --count 5
 ```
 
 This code reserves stdout for one serialized object and uses a nonzero exit code for its input error. It does not claim Toolkit applies that contract to other tasks. `autoprint=True` on a returned dict uses Rich rather than guaranteeing JSON; serialize explicitly.
 
 ### Capture output without a shell
 
-From the same uv project, save this complete caller as `consume_report.py`:
+Beside `tasks.py`, save this complete caller as `consume_report.py`:
 
 ```python
 import json
@@ -86,7 +86,7 @@ import subprocess
 
 
 result = subprocess.run(
-    ["uv", "run", "intk", "--disable-status", "report", "--count", "5"],
+    ["intk", "--disable-status", "report", "--count", "5"],
     capture_output=True,
     text=True,
     check=False,
@@ -98,7 +98,7 @@ print(data["count"])
 ```
 
 ```sh
-uv run consume_report.py
+python3 consume_report.py
 ```
 
 The argument vector prevents shell interpretation in the caller. It does not sanitize commands that the invoked task itself builds. Choose the process's working directory deliberately: project discovery/configuration and PEP 723 script configuration have different roots, described in [configuration](../guides/configuration.md) and [PEP 723](../pep723/index.md#project-configuration-follows-the-current-directory).
@@ -160,7 +160,7 @@ Don't dump locals, environment variables, object `repr`s, raw exception messages
 For a Git-managed task file:
 
 ```sh
-uv run intk --list-changed --list-format json
+intk --list-changed --list-format json
 ```
 
 Or for the portable example:

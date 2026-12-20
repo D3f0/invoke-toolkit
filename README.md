@@ -11,13 +11,13 @@ Invoke Toolkit keeps Invoke's task functions, contexts, namespaces and task chai
 
 ## Install and run your first task
 
-Requires **Python 3.11+**; the library depends on **Invoke 3.0.3+** and **Rich 13+** ([compatibility change #114](https://github.com/D3f0/invoke-toolkit/pull/114)). With [uv](https://docs.astral.sh/uv/), install into a project:
+Requires **Python 3.11+**; the library depends on **Invoke 3.0.3+** and **Rich 13+** ([compatibility change #114](https://github.com/D3f0/invoke-toolkit/pull/114)). Install the `intk` CLI with [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv add invoke-toolkit
+uv tool install invoke-toolkit
 ```
 
-Save this as `tasks.py`:
+If you prefer a standalone file with inline dependencies, see the [PEP 723 guide](https://d3f0.github.io/invoke-toolkit/pep723/). For the installed CLI, save this as `tasks.py`:
 
 ```python
 from invoke_toolkit import Context, task
@@ -32,9 +32,9 @@ def hello(ctx: Context, name: str = "toolkit") -> None:
 Discover, inspect and execute it:
 
 ```sh
-uv run intk --list
-uv run intk --help hello
-uv run intk hello --name toolkit
+intk --list
+intk --help hello
+intk hello --name toolkit
 ```
 
 ## For humans: a helpful terminal interface
@@ -87,9 +87,9 @@ For a Git-managed task file, `--list-changed` compares the current task definiti
 Run `intk --skill` (or `uv run --script FILE --skill`) for a compact agent guide to running and authoring tasks.
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --help hello
-uv run intk --disable-status hello --name agent
+intk --list --list-format json
+intk --help hello
+intk --disable-status hello --name agent
 ```
 
 JSON is a **listing format**, not a universal output mode. Task authors own task results: emit explicit JSON to stdout and diagnostics to stderr when you need a machine-readable contract. Listing and help import Python modules and execute top-level code; Toolkit is **not a sandbox**.

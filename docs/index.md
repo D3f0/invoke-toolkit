@@ -7,31 +7,20 @@ tasks and supports standalone [PEP 723](https://peps.python.org/pep-0723/) scrip
 
 ## Quickstart
 
-Install [uv](https://docs.astral.sh/uv/), then create a project with Toolkit
-as a dependency:
+Install [uv](https://docs.astral.sh/uv/), then generate a standalone task file in
+an empty directory and run it:
 
 ```sh
-uv init toolkit-demo
-cd toolkit-demo
-uv add invoke-toolkit
+uvx invoke-toolkit@latest -x create.script --name tasks.py
+uv run --script tasks.py --list
+uv run --script tasks.py hello-world
 ```
 
-Save this complete `tasks.py`:
+The generated file declares its Python requirement and dependencies inline using
+PEP 723. It needs no project setup or separate Toolkit installation.
 
-```python
-from invoke_toolkit import Context, task
-
-
-@task
-def hello(ctx: Context, name: str = "toolkit") -> None:
-    """Greet a person or automation client."""
-    print(f"Hello, {name}!")
-```
-
-```sh
-uv run intk --list
-uv run intk hello --name toolkit
-```
+For an `intk` CLI on your `PATH`, run `uv tool install invoke-toolkit`. To
+write a task instead of generating one, follow the [complete quickstart](getting-started/quickstart.md).
 
 [Installation choices](getting-started/installation.md) · [Complete quickstart](getting-started/quickstart.md) · [From Invoke](getting-started/from-invoke.md)
 
@@ -82,12 +71,12 @@ In a Git-managed file, `--list-changed` shows new or updated definitions compare
 
 ## For AI agents: explicit command contracts
 
-Discover with `--list --list-format json`, inspect each task's help, then run only the intended task with explicit arguments. Authors can reserve stdout for JSON results and stderr for diagnostics.
+Discover with `--list --list-format json`, inspect each task's help, then run only the intended task with explicit arguments. With the persistent CLI and the quickstart’s handwritten `hello` task, run the commands below. Authors can reserve stdout for JSON results and stderr for diagnostics.
 
 ```sh
-uv run intk --list --list-format json
-uv run intk --help hello
-uv run intk --disable-status hello --name agent
+intk --list --list-format json
+intk --help hello
+intk --disable-status hello --name agent
 ```
 
 JSON discovery is not universal JSON output. Task code owns execution output, and help/listing import modules and execute their top-level statements. Toolkit does not provide an MCP server, a sandbox or permission enforcement.

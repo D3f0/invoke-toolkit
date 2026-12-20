@@ -112,11 +112,8 @@ Reference: [Python Bytes Podcast Ep. 508](https://youtu.be/ePzz6xOOqtA?t=634).
 
 ### Development Setup
 
-This project uses `uv` for dependency management. To make package modifications:
-```bash
-uv add package-name
-uv remove package-name
-```
+Declare changes to the project’s dependencies in `pyproject.toml`. Run
+`uv lock` and commit the updated `uv.lock` alongside the metadata change.
 
 ### Pre-commit Hooks
 

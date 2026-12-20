@@ -2,12 +2,6 @@
 
 Invoke Toolkit is both a Python library and a CLI. Choose an environment that contains the tasks' imports and any plugins you intend to discover.
 
-## As a tool
-
-```bash
-uv tool install 'invoke-toolkit[full]'
-```
-
 ## Compatibility and release scope
 
 The runtime requires **Python 3.11+**, **Invoke 3.0.3+** and **Rich 13+**. The [Invoke 3 compatibility change](https://github.com/D3f0/invoke-toolkit/pull/114) documents the Invoke version requirement.
@@ -22,34 +16,6 @@ intk --version
 
 Use the [improvement history](../reference/improvements.md) to find the originating changes, and the source-checkout option below when you need current-main behavior.
 
-## Add the library to a project
-
-With [uv](https://docs.astral.sh/uv/) and an existing `pyproject.toml`:
-
-```sh
-uv add invoke-toolkit
-uv run intk --version
-```
-
-For a new project, initialize it first:
-
-```sh
-uv init toolkit-demo
-cd toolkit-demo
-uv add invoke-toolkit
-```
-
-Or install in an activated virtual environment using pip:
-
-```sh
-python -m pip install invoke-toolkit
-intk --version
-```
-
-The package exposes `intk`, `invoke-toolkit` and `inv`, all pointing at Toolkit's program. `intk` is used throughout these guides to avoid ambiguity with upstream Invoke installations. Be aware that both packages expose an `inv` command; which one your shell finds depends on the environment and `PATH`.
-
-Continue with the [quickstart](quickstart.md).
-
 ## Install a persistent CLI tool
 
 For a CLI on your `PATH` with its own environment:
@@ -59,18 +25,20 @@ uv tool install invoke-toolkit
 intk --version
 ```
 
-[pipx](https://pipx.pypa.io/) is another option:
+[pipx](https://pipx.pypa.io/) is another installer for the CLI. The examples here use uv:
 
 ```sh
 pipx install invoke-toolkit
 intk --version
 ```
 
-A tool environment does **not** automatically contain your project's Python dependencies. If a task imports a project-specific package, install that dependency in the tool environment or run Toolkit inside the project instead.
+The package exposes `intk`, `invoke-toolkit` and `inv`. Prefer `intk` to avoid ambiguity with upstream Invoke's `inv` command.
+
+A tool environment does **not** contain your project's Python dependencies. Supply additional packages with `uv tool install --with PACKAGE invoke-toolkit`, or run Toolkit in an environment that already contains them.
 
 Reusable plugins are discovered from the environment running Toolkit. Built-in `plugin.add`, `plugin.link`, `plugin.remove`, `plugin.list` and `plugin.update` lifecycle commands require a persistent **`uv tool install`** environment. They reject transient `uvx`, project `uv run` and other installers; entry-point discovery is a separate feature ([PR #138](https://github.com/D3f0/invoke-toolkit/pull/138)). See the [plugins guide](../guides/plugins.md).
 
-## Use a portable script instead
+## Use a portable script
 
 You do not need to install a global CLI to run a PEP 723 task file:
 
@@ -89,17 +57,14 @@ Create `portable_tasks.py` using the complete example in the [PEP 723 guide](../
 | `debug` | Optional debugging packages | [Project metadata](https://github.com/D3f0/invoke-toolkit/blob/main/pyproject.toml) |
 | `full` | Copier, diskcache and the debug packages | [Project metadata](https://github.com/D3f0/invoke-toolkit/blob/main/pyproject.toml) |
 
-Quote extras in shells that interpret square brackets:
-
-```sh
-uv add 'invoke-toolkit[cache]'
-```
-
-For a persistent tool environment with both cache and templating support:
+Quote extras in shells that interpret square brackets. For a persistent CLI with
+caching and package templating support:
 
 ```sh
 uv tool install 'invoke-toolkit[cache,copier]'
 ```
+
+To install every extra, use `uv tool install 'invoke-toolkit[full]'`.
 
 Without diskcache, decorated callbacks and tasks can execute but do not get persistent caching. See [caching](../guides/caching.md). fzf is an external executable, not a Python extra; [interactive selection](../humans/interactive-selection.md) describes its reduced Rich fallback.
 

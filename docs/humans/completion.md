@@ -166,10 +166,8 @@ The callback runs in a thread. If the wait expires, Toolkit stops waiting for it
 Install the optional cache dependency in the same environment as `intk`:
 
 ```sh
-python -m pip install 'invoke-toolkit[cache]'
+uv tool install 'invoke-toolkit[cache]'
 ```
-
-For a uv-managed project instead, use `uv add 'invoke-toolkit[cache]'` and run its CLI through `uv run intk`.
 
 This complete `tasks.py` lists files in the current directory and caches candidates for 30 seconds:
 
