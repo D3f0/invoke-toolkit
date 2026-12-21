@@ -34,6 +34,50 @@ the site. Keep the `github-pages` environment's deployment policy restricted to
 maintain. The workflow does not enable Pages automatically or require a personal
 access token.
 
+### Scheduled documentation refresh
+
+`.github/workflows/docs-refresh.yaml` keeps the source documentation current. It
+runs every Monday at 06:17 UTC and on manual dispatch, and it is a separate
+workflow from `docs.yaml` so the Pages deployment tokens never meet a job at all.
+
+It reports only. It holds `contents: read` and `pull-requests: read`, the second
+for the merged pull-request snapshot it compares the index against, and it writes
+nothing to the repository: no branch, no commit, no pull request and no setting.
+Automated proposals are deliberately off until a workflow-written commit can be
+told apart from anybody else's — an author string, the account GitHub links to a
+commit address and a note in a pull request body are all the pusher's to set —
+and a guard that cannot prove that ownership would put a person's commit at risk.
+
+Each run reports documentation drift to its run summary, rolls the changelog in
+its own runner, and proves the rolled tree builds and spells. Drift on its own
+never fails the job: a stale index row, an index row without a merged pull
+request, a version floor or entries the latest release already shipped are lines
+in the report. The job fails only when its own checks fail: the strict build, the
+spelling check, or a changelog the rollover will not rewrite without a person.
+A maintainer who wants the rolled changelog commits it by hand, which is the same
+edit the helper makes locally.
+
+The helper scripts are standard-library Python and run from the repository root:
+
+```console
+python3 scripts/roll_changelog.py
+python3 scripts/check_docs_freshness.py report --merged-prs merged-prs.json
+```
+
+`roll_changelog.py` moves exactly the entries the latest stable tag shipped under
+its `## YYYY.M.D` heading and leaves later entries under `Unreleased`. An entry
+matches only inside its own `###` group and only as often as the release shipped
+it. It writes nothing when the section already exists, and exits non-zero without
+writing when it cannot tell an entry's release: a renamed entry, an entry repeated
+more often than the release shipped it, or two stable releases still waiting for a
+heading. A prerelease newer than the latest stable release only postpones the
+roll: the script says so and exits zero.
+`check_docs_freshness.py report` compares the improvement index with a merged
+pull-request snapshot and checks changelog coverage, documented extras and version
+floors; it reports drift and never fails on it. Its `gate-paths` and `gate-text`
+subcommands check a patch's paths and its pull request text; run by hand they
+are the check a proposal would need before anybody opens one.
+
 ## Release Workflow
 
 Since `v2026.12.20`, releases use calendar versions: `YYYY.M.D`, with no
