@@ -77,8 +77,8 @@ Origins: [#8](https://github.com/D3f0/invoke-toolkit/pull/8), [#21](https://gith
 
 | Toolkit member | Contract |
 | --- | --- |
-| `run(command: str, **kwargs) -> Result | Awaitable[Result]` | Blocking in sync tasks; native coroutine path inside Toolkit-dispatched async task unless `asynchronous` requested |
-| `await run_async(command: str, **kwargs) -> Result` | Noninteractive native asyncio shell execution; buffered output |
+| `run(command: str, **kwargs: Unpack[RunKwargs]) -> Result | Awaitable[Result]` | Preferred shell-call path: shell string, `[run]` config, redaction, PTY and watchers; blocking in sync tasks, native coroutine path inside a Toolkit-dispatched async task unless `asynchronous` requested |
+| `await run_async(command: str, **kwargs: Unpack[RunKwargs]) -> Result` | Noninteractive native asyncio shell execution; buffered output |
 | `gather() -> AsyncGatherScope` | Explicit concurrent awaitable scope |
 | `print`, `print_err` | Bound Rich print functions to stdout and stderr respectively |
 | `console` | Shared Rich stderr console |
@@ -91,6 +91,8 @@ Origins: [#8](https://github.com/D3f0/invoke-toolkit/pull/8), [#21](https://gith
 | `proctitle(title: str)` | Set and restore process/tmux title |
 | `get_config_value(path, default=not_supplied, exit_message=None, exit_code=None, required=False)` | Dot-path config helper; `not_supplied` describes its sentinel, not a public argument value |
 | `get_schema(schema_cls, path=None)` | Typed config snapshot; missing path uses schema defaults |
+
+The `run` keywords are Invoke's `Runner.run` options, exposed to type checkers and editors as `RunKwargs` (`invoke_toolkit.context.types`, also importable from `invoke_toolkit`). `ContextRunProtocol` in the same module carries the per-option documentation. Print either with `python -m pydoc invoke_toolkit.context.types`, or read the `Annotated` descriptions with `typing.get_type_hints(..., include_extras=True)`. Omitted options stay omitted, so `[run]` configuration keeps applying. Prefer `ctx.run` over `subprocess` inside tasks; see [execution safety](../guides/execution.md#shell-calls-go-through-ctxrun).
 
 `status`, `status_update`, `print` and `print_err` are exposed as properties returning callables. Output is not inherently machine-readable; use `json.dumps` for an explicit task contract. Redaction is not secret isolation and has shared-state/exception restoration limitations. `run_async` does not provide PTY, stdin, watchers, sudo, streaming or synchronous-runner redaction parity. See [Rich output](../humans/rich-output.md), [async restrictions](../guides/async.md#native-subprocess-limits) and [execution safety](../guides/execution.md).
 

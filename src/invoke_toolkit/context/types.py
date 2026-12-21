@@ -5,17 +5,54 @@ Type annotations for finding out what's there in ctx.attribute
 # pylint: disable=ungrouped-imports
 import sys
 from collections.abc import Awaitable
-from typing import Annotated, IO, Any, Protocol
+from typing import Annotated, IO, Any, Protocol, TypedDict, Unpack
 
 from invoke.runners import Result
 from invoke.watchers import StreamWatcher
 from rich.console import JustifyMethod, OverflowMethod, Style
 
 
+class RunKwargs(TypedDict, total=False):
+    """Keyword arguments accepted by ``Context.run``.
+
+    This is the static mirror of `ContextRunProtocol`, which carries the
+    documentation for every option. ``Context.run`` annotates its ``**kwargs``
+    with ``Unpack[RunKwargs]`` so editors complete the names and type checkers
+    validate their values. ``tests/test_context_run_types.py`` keeps both in
+    sync; edit them together.
+
+    ``total=False`` is deliberate: an omitted option stays omitted so the
+    runner can still merge ``[run]`` configuration instead of receiving an
+    explicit default.
+    """
+
+    asynchronous: bool
+    disown: bool
+    dry: bool
+    echo: bool
+    echo_format: str
+    echo_stdin: bool
+    encoding: str
+    err_stream: Any
+    env: dict[str, str] | None
+    fallback: bool
+    hide: bool | str | tuple[str, ...] | None
+    in_stream: None | IO | bool
+    out_stream: None | IO
+    pty: bool
+    replace_env: bool
+    shell: str
+    timeout: int | float | None
+    warn: bool
+    watchers: list[StreamWatcher]
+
+
 class AsyncContextRunProtocol(Protocol):
     """Coroutine API for native asyncio command execution."""
 
-    def __call__(self, command: str, **kwargs: Any) -> Awaitable[Result]: ...
+    def __call__(
+        self, command: str, **kwargs: Unpack[RunKwargs]
+    ) -> Awaitable[Result]: ...
 
 
 class BoundPrintProtocol(Protocol):
@@ -48,15 +85,38 @@ class PrintErrContextProtocol(Protocol):
 class ContextRunProtocol(Protocol):
     """This is a protocol describing the invoke.runners.Local.run arguments.
     The description have been shortened.
+
+    This is the documented form of `RunKwargs`; print it with
+    ``python -m pydoc invoke_toolkit.context.types`` to see every option of
+    ``ctx.run`` for the installed version.
     """
 
     def __call__(
         self,
         command: str,
         *,
-        asynchronous: bool = False,
-        disown: bool = False,
-        dry: bool = False,
+        asynchronous: Annotated[
+            bool,
+            """
+            Return control before the subprocess completes, exposing it
+            through the returned `Result` for explicit lifecycle management.
+            Default: ``False``.
+            """,
+        ] = False,
+        disown: Annotated[
+            bool,
+            """
+            Disassociate the subprocess from Invoke's control so it keeps
+            running after Python exits. Default: ``False``.
+            """,
+        ] = False,
+        dry: Annotated[
+            bool,
+            """
+            Build and echo the command without executing it. Default:
+            ``False``.
+            """,
+        ] = False,
         echo: Annotated[
             bool,
             """
@@ -122,7 +182,7 @@ class ContextRunProtocol(Protocol):
             """,
         ] = False,
         hide: Annotated[
-            bool,
+            bool | str | tuple[str, ...] | None,
             """
             Allows the caller to disable ``run``'s default behavior of copying
             the subprocess' stdout and stderr to the controlling terminal.

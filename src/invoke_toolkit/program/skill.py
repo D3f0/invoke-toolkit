@@ -35,6 +35,8 @@ description: Run and author invoke-toolkit tasks from a uv tool install or a
 
 - Full authoring skill (@task parameters, typed arguments, Context helpers):
   {docs}/skills/invoke-toolkit-tasks/SKILL.md
+- Shell calls: `ctx.run("cmd", **opts)`, not `subprocess` - it applies `[run]`
+  config, status, redaction, PTY and async dispatch; quote with `shlex.quote`.
 - Task files: `tasks.py` at the repo root; `local_tasks.py` for uncommitted tasks;
   plugin packages with a `[project.entry-points."invoke_toolkit.collection"]` entry;
   standalone PEP 723 scripts that call `script()` under an `if __name__ == "__main__":` guard.
@@ -46,6 +48,7 @@ Use the interpreter that ran this command:
 
     {python} -m pydoc invoke_toolkit.tasks.tasks
     {python} -m pydoc invoke_toolkit.context.context
+    {python} -m pydoc invoke_toolkit.context.types  # ctx.run keyword arguments
     {python} -m pydoc invoke_toolkit"""
 
 

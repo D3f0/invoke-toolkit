@@ -119,7 +119,7 @@ def read_settings(
 DOCS_MESSAGE='Documentation example' DOCS_SETTINGS='{"enabled": true}' intk read-settings
 ```
 
-No provider package or external secret-manager command is required for this environment resolver. For a real service, implement its actual API in the callback, set operation-level timeouts and do not log URI references/resolved values. If calling a CLI, pass an argument list to `subprocess.run` rather than interpolating references into a shell string; see [safe execution](execution.md#shell-strings-and-argument-lists).
+No provider package or external secret-manager command is required for this environment resolver. For a real service, implement its actual API in the callback, set operation-level timeouts and do not log URI references/resolved values. If calling a CLI, pass an argument list to `subprocess.run` rather than interpolating references into a shell string; see [safe execution](execution.md#shell-calls-go-through-ctxrun).
 
 `EnvironmentField` is a required resolver template; calling it with `default=` or `default_factory=` creates a bound Field. A Field that already has a default cannot be rebound with a call. Resolver failures stop task execution with provider/parameter diagnostics that omit the exception's potentially sensitive message.
 

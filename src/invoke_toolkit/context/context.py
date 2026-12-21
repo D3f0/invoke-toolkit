@@ -12,6 +12,7 @@ from typing import (
     NoReturn,
     cast,
     TypeVar,
+    Unpack,
     overload,
 )
 from collections.abc import Awaitable, Callable, Generator
@@ -26,7 +27,7 @@ from invoke_toolkit.config import ToolkitConfig
 from invoke_toolkit.config.status_helper import StatusHelper
 from invoke_toolkit.output.console import get_console
 
-from .types import BoundPrintProtocol
+from .types import BoundPrintProtocol, RunKwargs
 from .async_tools import AsyncGatherScope, in_async_task_context, run_async_command
 
 if TYPE_CHECKING:
@@ -72,15 +73,45 @@ class ToolkitContext(Context):
         """A console instance to do rich output"""
         return get_console()
 
-    def run(self, command: str, **kwargs: Any) -> Result | Awaitable[Result]:  # ty: ignore[incompatible-method-override]
-        """Run a command or return an awaitable when called by an async task."""
+    def run(
+        self, command: str, **kwargs: Unpack[RunKwargs]
+    ) -> Result | Awaitable[Result]:  # ty: ignore[incompatible-method-override]
+        """Run a shell command through Toolkit's runner.
+
+        Use this for external commands instead of `subprocess.run`: this is the
+        only path where `[run]` configuration, status output capture,
+        `ctx.redact`, `ctx.cd`/`ctx.prefix`, PTY handling, stream watchers and
+        async task dispatch apply.
+
+        `command` is a shell string, not an argv list. Quote every dynamic
+        value with `shlex.quote` (POSIX) and never interpolate `ctx.remainder`
+        blindly; see `docs/guides/execution.md`.
+
+        Keyword arguments are Invoke's `Runner.run` options, forwarded
+        unchanged. Omitted options stay omitted so `[run]` configuration keeps
+        applying. `invoke_toolkit.context.types.ContextRunProtocol` documents
+        each one, and the static form `RunKwargs` is what editors and type
+        checkers complete. List them for the installed version with:
+
+            python -m pydoc invoke_toolkit.context.types
+
+        Inside a Toolkit async task this returns an awaitable unless
+        `asynchronous=True` is passed.
+        """
         if in_async_task_context() and not kwargs.get("asynchronous", False):
             return self.run_async(command, **kwargs)
         runner = self.config.runners.local(self)
         return self._run(runner, command, **kwargs)
 
-    async def run_async(self, command: str, **kwargs: Any) -> Result:
-        """Run a command without blocking the current asyncio event loop."""
+    async def run_async(self, command: str, **kwargs: Unpack[RunKwargs]) -> Result:
+        """Run a shell command without blocking the current asyncio event loop.
+
+        Same `command` and `[run]`/`RunKwargs` contract as `run`, but executed
+        with native asyncio subprocesses: output is buffered, stdin is
+        disabled, and the redacting runner is bypassed. Options that need the
+        synchronous runner raise `ValueError`: `asynchronous`, `disown`,
+        `pty`, `watchers`, `echo_stdin`, and an enabled `in_stream`.
+        """
         return await run_async_command(self, command, **kwargs)
 
     def gather(self) -> AsyncGatherScope:

@@ -1,0 +1,8 @@
+"""This fixture must fail ty: `timeout` is seconds, not a string."""
+
+from invoke_toolkit import Context, task
+
+
+@task
+def wrong_timeout(ctx: Context) -> None:
+    ctx.run("git status --short", timeout="5")

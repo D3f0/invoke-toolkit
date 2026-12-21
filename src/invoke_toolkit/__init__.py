@@ -2,12 +2,13 @@
 
 import sys
 from importlib import metadata
-from typing import Any
+from typing import Any, Unpack
 
 # Keep this import in the top
 from invoke_toolkit.collections import ToolkitCollection as Collection  # noqa
 from invoke_toolkit.config.config import ToolkitConfig as Config  # noqa
 from invoke_toolkit.context import ToolkitContext as Context  # noqa
+from invoke_toolkit.context.types import RunKwargs  # noqa
 from invoke_toolkit.parser import ToolkitArgument  # noqa
 from invoke_toolkit.scripts.loader import script  # noqa
 from invoke_toolkit.tasks import (  # noqa
@@ -94,6 +95,8 @@ __all__ = [
     "global_context",
     "run",
     "sudo",
+    # Typed `ctx.run` keyword arguments
+    "RunKwargs",
     # Typed path and pattern helpers
     "DirPath",
     "DirPathStr",
@@ -166,7 +169,7 @@ def global_context() -> "Context":
     return _global_context_instance
 
 
-def run(command: str, **kwargs: Any) -> "Result| None":
+def run(command: str, **kwargs: Unpack[RunKwargs]) -> "Result| None":
     """
     Run `command` in a subprocess and return a `.Result` object.
 
@@ -179,6 +182,9 @@ def run(command: str, **kwargs: Any) -> "Result| None":
     > Specifically, it uses the global context singleton and calls its
     > `~.Context.run` method, which in turn defaults to using a `.Local`
     > runner subclass for command execution.
+
+    > Keyword arguments are the same `RunKwargs` options as `ctx.run`; using a
+    > task's `ctx` is preferred because it keeps that task's configuration.
     """
     return global_context().run(command, **kwargs)  # ty: ignore[invalid-explicit-return]
 

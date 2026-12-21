@@ -392,10 +392,54 @@ The first parameter of every task must be typed as `Context` (alias for `Toolkit
 
 ### Running Commands
 
+Shell calls go through `ctx.run`, not `subprocess`:
+
 ```python
-ctx.run("command")           # Run a shell command, returns Result
-ctx.sudo("command")          # Run with sudo (auto-responds to password prompt)
+result = ctx.run("git status --short")          # shell string → Result
+result = ctx.run("make build", warn=True)       # don't raise on nonzero exit
+result = ctx.run("pytest", hide=True)           # captured, streams not echoed
+ctx.sudo("systemctl restart nginx")             # sudo (auto-responds to password prompt)
 ```
+
+`ctx.run` is the only path where `[run]` configuration, status output capture,
+`ctx.redact`, `ctx.cd`/`ctx.prefix`, PTY support, stream watchers and async
+task dispatch apply. Use `subprocess.run([...])` only when you need an argv
+list without a shell and none of those features.
+
+`command` is a **shell string**: quote dynamic values with `shlex.quote`
+(`shlex.join` for whole lists) and never interpolate `ctx.remainder` blindly.
+
+Use `warn=True` when a nonzero exit is a normal outcome; otherwise the runner
+raises `UnexpectedExit`. `timeout=` raises `CommandTimedOut`.
+
+#### `run` keyword arguments
+
+The keywords are Invoke's `Runner.run` options, forwarded unchanged. Omitted
+options stay omitted so `[run]` configuration keeps applying. List them, with
+documentation, for the installed version:
+
+```bash
+python -m pydoc invoke_toolkit.context.types
+```
+
+Common ones:
+
+| Kwarg | Effect |
+| --- | --- |
+| `hide` | `True`, `"out"`, `"err"`, `"both"` or a stream tuple stop echoing that output |
+| `warn` | Warn instead of raising `UnexpectedExit` on nonzero exit |
+| `timeout` | Seconds before `CommandTimedOut`; default from `[timeouts] command` |
+| `env` / `replace_env` | Update or replace the child environment |
+| `in_stream` | `False` disables stdin mirroring (needed in non-TTY runs) |
+| `echo` | Print the command before running it |
+| `pty` | Run under a pseudo-terminal for interactive programs |
+| `asynchronous` | Return a live process handle instead of waiting |
+| `watchers` | `StreamWatcher` instances reacting to output patterns |
+
+Inside an async task, `ctx.run` returns an awaitable unless
+`asynchronous=True`; `ctx.run_async(...)` is always awaitable and rejects
+`asynchronous`, `disown`, `pty`, `watchers`, `echo_stdin` and enabled
+`in_stream`.
 
 ### Directory and Prefix Context Managers
 

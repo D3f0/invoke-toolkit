@@ -46,6 +46,7 @@ _PUBLIC_EXPORTS = (
     Responder,
     ResponseNotAccepted,
     Result,
+    RunKwargs,
     Runner,
     StreamWatcher,
     SubprocessPipeError,
@@ -80,3 +81,11 @@ assert_type(Config(), Config)
 assert_type(Context(config=Config()), Context)
 assert_type(Collection(), Collection)
 assert_type(__version__, str)  # pylint: disable=undefined-variable
+
+
+def run_kwargs_complete_and_type_check(ctx: Context) -> None:
+    """`ctx.run` keywords come from `RunKwargs`, so editors complete them."""
+    ctx.run("git status --short", hide=True, warn=True, timeout=5)
+    # The static form is importable for wrappers that forward run options.
+    options: RunKwargs = {"hide": True, "env": {"CI": "1"}}
+    ctx.run("git status --short", **options)
