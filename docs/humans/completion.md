@@ -95,6 +95,28 @@ Core flag and built-in completion can work without a `tasks.py`; absence of proj
 
 The generated scripts target CLI executables such as `intk`. They do not automatically install a dedicated shell wrapper for every `uv run --script FILE.py` invocation.
 
+## Faster plain task-name completion
+
+Newly generated Bash, Zsh and Fish scripts cache the list of task names and
+aliases for an empty or partial first word, such as `intk dep`. The first Tab
+still runs the real completer. Flags, values, exact task names and alternate
+collections still use live completion.
+
+The cache is separate for each working directory and CLI environment. Edits to
+the detected task file, `local_tasks.py` or the project’s `invoke` config
+invalidate the entry by file metadata. Changes outside those fingerprints,
+including plugin installs and edits to imported modules, can take up to 10
+seconds to appear. A custom runtime config or a user or system `invoke` config
+bypasses the cache. For projects that generate task names from inputs that
+change frequently, set `INVOKE_COMPLETION_CACHE=0` in the shell environment to
+always complete live.
+
+Entries are stored under `$XDG_CACHE_HOME/invoke-toolkit/shell-v1` or
+`~/.cache/invoke-toolkit/shell-v1`. They contain task names, a signature and a
+timestamp. You can remove the directory to clear cached names. Regenerate an
+existing completion script to enable the cache; the update does not change
+how the scripts are installed.
+
 ## Callbacks see loaded project configuration
 
 [PR #94](https://github.com/D3f0/invoke-toolkit/pull/94) supplies a Toolkit context to callbacks; [PR #101](https://github.com/D3f0/invoke-toolkit/pull/101) forwards the program's **already-loaded configuration**, including project values. Use the two-argument callback contract `(ctx, incomplete) -> list[str]`.

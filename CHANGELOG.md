@@ -17,6 +17,11 @@ leading zeros in the month or day). Older releases retain their original version
   runner, and proves the rolled tree builds and spells. It writes nothing to the
   repository and opens no pull request.
 
+### Changed
+
+- Cache plain task-name completion in newly generated Bash, Zsh and Fish
+  scripts. Flags and values continue to use the live completer.
+
 ### Fixed
 
 - Show each plugin's bracketed collection entry point names in

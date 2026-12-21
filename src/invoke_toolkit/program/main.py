@@ -8,6 +8,7 @@ from invoke.parser import Parser, ParserContext
 from invoke_toolkit.output import get_console
 from invoke_toolkit.scripts.uv_offload import delegate
 
+from .completion_scripts import print_cached_script
 from .program import ToolkitProgram
 
 
@@ -19,6 +20,9 @@ class _CLIProgram(ToolkitProgram):
         get_console("out").print(
             "\nStandalone scripts: --uv-script FILE (put first to run a PEP 723 task file with uv)."
         )
+
+    def _print_completion_script(self, shell: str) -> None:
+        print_cached_script(shell, self.binary_names)
 
     def parse_core(self, argv: list[str] | None) -> None:
         self.normalize_argv(argv)

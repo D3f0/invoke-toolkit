@@ -290,11 +290,11 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
 
         # Print (dynamic, no tasks required) completion script if requested
         if self.args["print-completion-script"].value:
-            print_completion_script(
-                shell=self.args["print-completion-script"].value,
-                names=self.binary_names,
-            )
+            self._print_completion_script(self.args["print-completion-script"].value)
             raise Exit
+
+    def _print_completion_script(self, shell: str) -> None:
+        print_completion_script(shell=shell, names=self.binary_names)
 
     def parse_collection(self):
         """
