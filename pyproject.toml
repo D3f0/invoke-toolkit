@@ -188,7 +188,7 @@ doc = [
 [tool.uv]
 constraint-dependencies = [
     "black>=26.10.1",
-    "filelock>=4.2.1",
+    "filelock>=4.3.0",
     "urllib3>=2.8.0",
     "uv>=0.13.4",
     "virtualenv>=21.14.9",
