@@ -19,6 +19,8 @@ leading zeros in the month or day). Older releases retain their original version
 
 ### Changed
 
+- Cache plain task-name completion in newly generated Bash, Zsh and Fish
+  scripts. Flags and values continue to use the live completer.
 - `Context.run`, `Context.run_async` and the module-level `run()` type their
   keyword arguments as `Unpack[RunKwargs]`, so editors complete the runner
   options and type checkers validate their values. `RunKwargs` is importable

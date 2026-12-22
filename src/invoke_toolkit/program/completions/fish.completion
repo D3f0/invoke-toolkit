@@ -1,0 +1,21 @@
+# Source this file to register Invoke Toolkit completions in Fish.
+function __complete_@binary@
+    set -l line (commandline -b)
+    set -l before_cursor (commandline -bc)
+    set -l prefix (commandline -ct)
+    set -l executable (command -s @binary@)
+    set -l kind (type -t @binary@)
+    if test "$line" = "$before_cursor"; and string match -rq '^@binary@[\t ]+[a-zA-Z0-9_.-]*$' -- "$line"; and test "$kind" = file
+        # Capture all output before returning it: failure can follow valid names.
+        if set -l candidates (/bin/sh -c @cache@ intk-completion fish @binary@ "$executable" "$prefix")
+            if set -q candidates[1]
+                printf '%s\n' $candidates
+            end
+            return 0
+        end
+    end
+
+    @binary@ --complete -- (commandline --tokenize)
+end
+
+complete --command @binary@ --no-files --arguments '(__complete_@binary@)'

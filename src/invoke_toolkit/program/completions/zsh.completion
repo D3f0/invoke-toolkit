@@ -1,0 +1,21 @@
+# Source this file to register Invoke Toolkit completions in Zsh.
+_complete_@binary@() {
+    local candidates executable line cursor prefix
+    local plain='^@binary@[[:blank:]]+[a-zA-Z0-9_.-]*$'
+    if read -l line && read -ln cursor && (( cursor == ${#line} + 1 )) &&
+        [[ $line =~ $plain && $(whence -w @binary@) == '@binary@: command' ]] &&
+        prefix=${line##*[[:blank:]]} &&
+        executable=$(whence -p @binary@) &&
+        candidates=$(/bin/sh -c @cache@ intk-completion zsh @binary@ "$executable" "$prefix"); then
+        reply=( ${=candidates} )
+        return
+    fi
+
+    collection_arg=''
+    if [[ "${words}" =~ "(-c|--collection) [^ ]+" ]]; then
+        collection_arg=$MATCH
+    fi
+    reply=( $(@binary@ ${=collection_arg} --complete -- ${words}) )
+}
+
+compctl -K _complete_@binary@ + -f @names@

@@ -1,0 +1,22 @@
+# Source this file to register Invoke Toolkit completions in Bash.
+_complete_@binary@() {
+    local candidates executable candidate
+    local plain='^@binary@[[:blank:]]+[a-zA-Z0-9_.-]*$'
+    if [[ ${COMP_CWORD:-0} == 1 && ${COMP_POINT:-0} == "${#COMP_LINE}" &&
+          ${COMP_LINE} =~ $plain && $(type -t @binary@) == file ]] &&
+        executable=$(command -v @binary@) &&
+        candidates=$(/bin/sh -c @cache@ intk-completion bash @binary@ "$executable" "$2"); then
+        COMPREPLY=()
+        if [[ -n $candidates ]]; then
+            while IFS= read -r candidate; do
+                COMPREPLY+=("$candidate")
+            done <<< "$candidates"
+        fi
+        return
+    fi
+
+    candidates=$(@binary@ --complete -- ${COMP_WORDS[*]})
+    COMPREPLY=( $(compgen -W "${candidates}" -- $2) )
+}
+
+complete -F _complete_@binary@ -o default @names@
