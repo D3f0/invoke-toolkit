@@ -9,10 +9,14 @@ argument values for Enum and Literal parameters.
 __lazy_modules__ = {"concurrent.futures"}
 
 import glob
+import inspect
 import os
 import re
 import shlex
 from concurrent.futures import ThreadPoolExecutor
+
+from rich.errors import StyleSyntaxError
+from rich.style import Style
 
 from invoke.completion.complete import (
     debug,
@@ -20,6 +24,7 @@ from invoke.completion.complete import (
 )
 from invoke.exceptions import Exit, ParseError
 from invoke.parser import Parser, ParserContext
+from invoke.util import task_name_sort_key
 
 from invoke_toolkit.config import ToolkitConfig
 from invoke_toolkit.context import ToolkitContext
@@ -28,6 +33,97 @@ from invoke_toolkit.tasks.tasks import (
     _extract_literal_params,
 )
 from invoke_toolkit.tasks.types import _FileCompletionMarker
+
+FISH_COMPLETION_ENV_VAR = "INVOKE_COMPLETE_SHELL"
+
+
+def _fish_completion_enabled() -> bool:
+    """Whether the current completion request comes from the Fish shell."""
+    return os.environ.get(FISH_COMPLETION_ENV_VAR) == "fish"
+
+
+def _strip_rich_markup(description: str) -> str:
+    """Remove recognized Rich style tags while preserving literal brackets."""
+    tag_pattern = re.compile(r"(?P<slashes>\\*)\[(?P<tag>[^\[\]]+)\]")
+    open_tags: list[str] = []
+    output: list[str] = []
+    position = 0
+
+    for match in tag_pattern.finditer(description):
+        output.append(description[position : match.start()])
+        slashes = match.group("slashes")
+        tag = match.group("tag")
+        recognized = False
+        if len(slashes) % 2:
+            output.append(match.group(0))
+        elif tag.startswith("/"):
+            name = tag[1:].strip()
+            if name == "":
+                if open_tags:
+                    open_tags.pop()
+                    recognized = True
+            else:
+                normalized = Style.normalize(name)
+                if normalized in open_tags:
+                    open_tags.remove(normalized)
+                    recognized = True
+            if not recognized:
+                output.append(match.group(0))
+        else:
+            style_name, _, parameters = tag.partition("=")
+            try:
+                Style.parse(
+                    style_name if not parameters else f"{style_name}={parameters}"
+                )
+            except StyleSyntaxError:  # Non-style bracket text is literal.
+                output.append(match.group(0))
+            else:
+                open_tags.append(Style.normalize(style_name))
+        position = match.end()
+
+    output.append(description[position:])
+    return "".join(output).replace(r"\[", "[")
+
+
+def _clean_description(description: str | None) -> str:
+    """Collapse a help string into a single Rich-markup-free completion line."""
+    if not description:
+        return ""
+    return _strip_rich_markup(" ".join(description.split())).strip()
+
+
+def _print_completion(value: str, description: str = "") -> None:
+    """Print a candidate, appending a Fish tab-separated description."""
+    if description and _fish_completion_enabled():
+        print(f"{value}\t{description}")
+    else:
+        print(value)
+
+
+def _print_task_names_for_shell(collection) -> None:
+    """Print task names, including descriptions when Fish requests them."""
+    if not _fish_completion_enabled():
+        print_task_names(collection)
+        return
+
+    for name in sorted(collection.task_names, key=task_name_sort_key):
+        task = collection[name]
+        description = _clean_description(inspect.getdoc(task))
+        _print_completion(name, description)
+        for alias in collection.task_names[name]:
+            _print_completion(alias, description)
+
+
+def _print_flag_names_for_shell(context: ParserContext, names) -> None:
+    if not _fish_completion_enabled():
+        for name in names:
+            print(name)
+        return
+
+    for name in names:
+        flag = context.flags.get(name)
+        description = _clean_description(flag.help) if flag else ""
+        _print_completion(name, description)
 
 
 def _get_file_completions(
@@ -363,7 +459,7 @@ def _handle_flag_completion(
     if not flag.takes_value:
         # Boolean flags, print task names
         debug("Found, takes no value, printing task names")
-        print_task_names(collection)
+        _print_task_names_for_shell(collection)
         return False
 
     # Extract the argument name from the flag object's canonical name
@@ -610,12 +706,13 @@ def complete_with_choices(
             debug("Not found, completing with flag names")
             # Long flags - partial or just the dashes
             if tail.startswith("--"):
-                for name in filter(lambda x: x.startswith("--"), context.flag_names()):
-                    print(name)
+                _print_flag_names_for_shell(
+                    context,
+                    (name for name in context.flag_names() if name.startswith("--")),
+                )
             # Just a dash, completes with all flags
             elif tail == "-":
-                for name in context.flag_names():
-                    print(name)
+                _print_flag_names_for_shell(context, context.flag_names())
         # Known flags complete w/ values or nothing
         else:
             _handle_flag_completion(
@@ -674,6 +771,6 @@ def complete_with_choices(
 
         # Fall back to task name completion
         debug("Last token isn't flag-like, just printing task names")
-        print_task_names(collection)
+        _print_task_names_for_shell(collection)
 
     raise Exit

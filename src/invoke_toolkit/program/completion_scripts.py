@@ -15,15 +15,11 @@ def print_cached_script(shell: str, names: list[str]) -> None:
         print_invoke_script(shell, names)
         return
     resources = files("invoke_toolkit.program").joinpath("completions")
-    cache = resources.joinpath("cache.sh").read_text(encoding="utf-8")
-    if shell == "fish":
-        cache = "'" + cache.replace("\\", "\\\\").replace("'", "\\'") + "'"
-    else:
-        cache = shlex.quote(cache)
     template = resources.joinpath(f"{shell}.completion").read_text(encoding="utf-8")
+    if shell != "fish":
+        cache = resources.joinpath("cache.sh").read_text(encoding="utf-8")
+        template = template.replace("@cache@", shlex.quote(cache))
     print(
-        template.replace("@binary@", names[0])
-        .replace("@names@", " ".join(names))
-        .replace("@cache@", cache),
+        template.replace("@binary@", names[0]).replace("@names@", " ".join(names)),
         end="",
     )

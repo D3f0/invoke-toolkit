@@ -63,6 +63,7 @@ from invoke_toolkit.config import ToolkitConfig
 from invoke_toolkit.executor import ToolkitExecutor
 from invoke_toolkit.loader.entrypoint import EntryPointLoader
 from invoke_toolkit.parser import ToolkitArgument
+from invoke_toolkit.program.completion_scripts import print_cached_script
 from invoke_toolkit.program.skill import render_skill
 from invoke_toolkit.program.task_changes import Change, filter_changed, task_changes
 from invoke_toolkit.tasks.tasks import _Condition
@@ -294,7 +295,10 @@ class ToolkitProgram(Program):  # pylint: disable=too-many-instance-attributes
             raise Exit
 
     def _print_completion_script(self, shell: str) -> None:
-        print_completion_script(shell=shell, names=self.binary_names)
+        if shell == "fish":
+            print_cached_script(shell, self.binary_names)
+        else:
+            print_completion_script(shell=shell, names=self.binary_names)
 
     def parse_collection(self):
         """

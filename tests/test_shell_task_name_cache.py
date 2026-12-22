@@ -22,7 +22,7 @@ TASKS = dedent("""\
 
     @task(aliases=['release'])
     def deploy(ctx, target: Annotated[str, environments] = 'staging'):
-        pass
+        '''Deploy [bold]approved builds[/bold] to production.'''
 
     @task
     def diagnose_network(ctx):
@@ -98,8 +98,12 @@ class ShellProject:
             "TERM": "dumb",
             "PS1": "INTK-TEST> ",
         }
-        self.script = tmp / f"completion.{shell}"
-        self.script.write_text(self.run(["intk", "--print-completion-script", shell]))
+        self.script = self.script_for(shell)
+
+    def script_for(self, shell: str) -> Path:
+        script = self.root.parent / f"completion.{shell}"
+        script.write_text(self.run(["intk", "--print-completion-script", shell]))
+        return script
 
     def run(self, args: list[str]) -> str:
         return subprocess.run(
@@ -122,17 +126,6 @@ class ShellProject:
                     "-c",
                     BASH,
                     "bash",
-                    str(self.script),
-                    line,
-                ]
-            ).splitlines()
-        if self.shell == "fish":
-            return self.run(
-                [
-                    self.command,
-                    "--no-config",
-                    "-c",
-                    'source "$argv[1]"; complete -C "$argv[2]"',
                     str(self.script),
                     line,
                 ]
@@ -176,7 +169,7 @@ class ShellProject:
         return entries[0]
 
 
-@pytest.fixture(params=["bash", "zsh", "fish"])
+@pytest.fixture(params=["bash", "zsh"])
 def project(request, tmp_path: Path) -> ShellProject:
     return ShellProject(request.param, tmp_path)
 
@@ -194,6 +187,54 @@ def test_plain_names_are_cached_with_exact_candidate_parity(project: ShellProjec
     assert sorted(project.complete("intk de")) == expected
     expected = all_names if project.shell == "zsh" else []
     assert sorted(project.complete("intk nonexistent")) == expected
+
+
+def test_fish_descriptions_ignore_cold_and_warm_plain_name_cache(tmp_path: Path):
+    """Issue #77: Fish shows help without replacing the shipped shell-v1 entry."""
+    fish = shutil.which("fish")
+    if fish is None:
+        pytest.skip("fish is not available")
+    project = ShellProject("bash", tmp_path)
+    script = project.script_for("fish")
+
+    def complete(line: str) -> list[str]:
+        return project.run(
+            [
+                fish,
+                "--no-config",
+                "-c",
+                'source "$argv[1]"; complete -C "$argv[2]"',
+                str(script),
+                line,
+            ]
+        ).splitlines()
+
+    expected = [
+        "deploy\tDeploy approved builds to production.",
+        "diagnose-network",
+        "inspect",
+        "release\tDeploy approved builds to production.",
+    ]
+    assert sorted(complete("intk ")) == expected
+    assert not list(project.cache.glob("invoke-toolkit/shell-v1/*"))
+    assert sorted(project.complete("intk ")) == [
+        "deploy",
+        "diagnose-network",
+        "inspect",
+        "release",
+    ]
+    entry = project.entry()
+    original = entry.read_bytes()
+    original_mtime = entry.stat().st_mtime_ns
+    assert sorted(complete("intk ")) == expected
+    assert complete("intk de") == expected[:1]
+    assert complete("intk --disable-s") == [
+        "--disable-status\tDisables the rich status context manager for debugging "
+        "(useful when debugging breakpoints or using REPL)"
+    ]
+    assert complete("intk inspect ") == ["east", "west"]
+    assert entry.stat().st_mtime_ns == original_mtime
+    assert entry.read_bytes() == original
 
 
 def test_edits_and_project_switch_invalidate_names(project: ShellProject):
