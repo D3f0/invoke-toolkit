@@ -21,6 +21,16 @@ leading zeros in the month or day). Older releases retain their original version
 
 - Cache plain task-name completion in newly generated Bash, Zsh and Fish
   scripts. Flags and values continue to use the live completer.
+- `Context.run`, `Context.run_async` and the module-level `run()` type their
+  keyword arguments as `Unpack[RunKwargs]`, so editors complete the runner
+  options and type checkers validate their values. `RunKwargs` is importable
+  from `invoke_toolkit`; `ContextRunProtocol` remains the documented list, now
+  describing `asynchronous`, `disown` and `dry` and typing `hide` with the
+  stream selectors it always accepted.
+- Guides, the `--skill` card and the task-authoring skill route shell calls
+  through `ctx.run` rather than `subprocess`, and document how to read its
+  keyword arguments offline with `python -m pydoc invoke_toolkit.context.types`
+  or `typing.get_type_hints(..., include_extras=True)`.
 
 ### Fixed
 

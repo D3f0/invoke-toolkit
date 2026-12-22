@@ -180,6 +180,7 @@ This is **not dependency-impact analysis**: imported tasks and indirect helper/g
 - Document config dependencies and [Field](../guides/fields.md) resolution rather than hiding them in import-time work.
 - Accept explicit noninteractive arguments before invoking [interactive selection](../humans/interactive-selection.md).
 - Keep pre/post task output consistent with any JSON contract; Invoke chaining is not automatically concurrent execution.
+- Route shell calls through `ctx.run`, not `subprocess`: it is where `[run]` configuration, status capture, redaction, PTY, watchers and async dispatch apply. `command` is a shell string, so quote dynamic values with `shlex.quote`. Its keyword arguments are Invoke's runner options; list them for the installed version with `python -m pydoc invoke_toolkit.context.types`.
 - [Async tasks](../guides/async.md) are sequential by default; task code must request concurrency explicitly. Native async subprocess output is buffered and does not support PTY, watchers or sudo.
 
 The repository includes an existing [invoke-toolkit task-authoring skill](https://github.com/D3f0/invoke-toolkit/blob/main/skills/invoke-toolkit-tasks/SKILL.md), introduced in [PR #110](https://github.com/D3f0/invoke-toolkit/pull/110). Read it as a reusable authoring aid, then confirm details against the installed library, task help and these source-aligned references; loading a skill does not install Toolkit or grant execution permission.

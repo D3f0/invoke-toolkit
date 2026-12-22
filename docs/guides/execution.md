@@ -2,11 +2,45 @@
 
 Task chaining, contexts, subprocess Results and sudo originate in [Invoke](https://docs.pyinvoke.org/en/latest/api/context.html). Toolkit adds Rich output, selected output redaction, process titles, async dispatch and fixes for POSIX terminal input. For presentation APIs, see [Rich output](../humans/rich-output.md); for async restrictions, see [asynchronous tasks](async.md).
 
-## Shell strings and argument lists
+## Shell calls go through `ctx.run`
 
-`ctx.run(command, **kwargs)` executes a **shell string**, not an argv list. Never concatenate untrusted parameter values or `ctx.remainder` directly into that string. `remainder` is inherited Invoke text after `--`, not pre-parsed safe arguments or a Toolkit validation feature.
+`ctx.run(command, **kwargs)` is the supported way for a task to call an external command. It is the only path that applies `[run]` configuration, status and live-output capture, `ctx.redact`, `ctx.cd`/`ctx.prefix`, PTY handling, stream watchers and Toolkit's async dispatch. Calling `subprocess` directly from a task bypasses all of it.
 
-For a command that accepts discrete arguments, use Python's `subprocess.run` with a list and no shell. This complete `tasks.py` uses the current Python executable and passes the input as data:
+`command` is a **shell string**, not an argv list. Never concatenate untrusted parameter values or `ctx.remainder` directly into that string. `remainder` is inherited Invoke text after `--`, not pre-parsed safe arguments or a Toolkit validation feature.
+
+Quote **every dynamic argument** for the actual shell. This complete `tasks.py` uses POSIX `shlex.join` and a fixed Python program:
+
+```python
+import shlex
+import sys
+from typing import cast
+
+from invoke import Result
+from invoke_toolkit import Context, task
+
+
+@task
+def echo_argument(ctx: Context, text: str = "hello world") -> None:
+    command = shlex.join(
+        [sys.executable, "-c", "import sys; print(sys.argv[1])", text]
+    )
+    result = cast(Result, ctx.run(command, hide=True, in_stream=False, timeout=5))
+    print(result.stdout, end="")
+```
+
+```bash
+intk echo-argument --text 'hello; this is one argument'
+```
+
+The cast is present because `Context.run` is typed `Result | Awaitable[Result]`: inside an async task the same call returns an awaitable to `await` instead.
+
+Quoting prevents shell interpretation, not leakage through command arguments, command echo or process listings. `shlex.join` is for POSIX shells, not a portable Windows shell encoder. Validate application arguments separately, especially options/paths accepted by the target command.
+
+Toolkit tracks Invoke 3's `ctx.remainder` in its call/context classes ([#114](https://github.com/D3f0/invoke-toolkit/pull/114)); forwarding it is still your task's policy decision.
+
+### When you need an argument list
+
+`ctx.run` always goes through a shell. When a command takes discrete arguments and you must pass a value verbatim without POSIX quoting, Python's `subprocess.run` with a list and no shell is legitimate, but that call no longer benefits from the runner features above. This complete `tasks.py` uses the current Python executable and passes the input as data:
 
 ```python
 import subprocess
@@ -34,29 +68,32 @@ intk echo-argument --text 'hello; this is one argument'
 
 Run after [installation](../getting-started/installation.md). `capture_output=True` here is ordinary Python subprocess behavior and bypasses Toolkit's runner. For async argument-list execution, use `asyncio.create_subprocess_exec()`.
 
-When you deliberately need the Toolkit shell runner, quote **every dynamic argument** for the actual shell. This complete alternative uses POSIX `shlex.join` and a fixed Python program:
+### Discovering `run` keyword arguments
 
-```python
-import shlex
-import sys
-from typing import cast
+`ctx.run` forwards Invoke's `Runner.run` options unchanged and leaves omitted options omitted, so `[run]` configuration keeps applying. The option list ships with the installed version; print it with the interpreter that runs your tasks:
 
-from invoke import Result
-from invoke_toolkit import Context, task
-
-
-@task
-def echo_argument(ctx: Context, text: str = "hello world") -> None:
-    command = shlex.join(
-        [sys.executable, "-c", "import sys; print(sys.argv[1])", text]
-    )
-    result = cast(Result, ctx.run(command, hide=True, in_stream=False, timeout=5))
-    print(result.stdout, end="")
+```bash
+python -m pydoc invoke_toolkit.context.types
 ```
 
-Quoting prevents shell interpretation, not leakage through command arguments, command echo or process listings. `shlex.join` is for POSIX shells, not a portable Windows shell encoder. Validate application arguments separately, especially options/paths accepted by the target command.
+`invoke_toolkit.context.types.ContextRunProtocol` is the documented form and `RunKwargs` (also importable from `invoke_toolkit`) is the static form used for `Context.run`'s `**kwargs`, so editors complete the names and type checkers validate the values. To read the per-option `Annotated` descriptions programmatically:
 
-Toolkit tracks Invoke 3's `ctx.remainder` in its call/context classes ([#114](https://github.com/D3f0/invoke-toolkit/pull/114)); forwarding it is still your task's policy decision.
+```python
+import typing
+
+from invoke_toolkit.context.types import ContextRunProtocol, RunKwargs
+
+for name, hint in typing.get_type_hints(
+    ContextRunProtocol.__call__, include_extras=True
+).items():
+    if typing.get_origin(hint) is not typing.Annotated:
+        continue
+    print(f"{name}: {typing.get_args(hint)[1].strip()}")
+
+print(typing.get_type_hints(RunKwargs))
+```
+
+`ctx.run_async` accepts the same names but rejects the options that need the synchronous runner (`asynchronous`, `disown`, `pty`, `watchers`, `echo_stdin` and an enabled `in_stream`) with `ValueError`.
 
 ## Output redaction is not secret isolation
 
