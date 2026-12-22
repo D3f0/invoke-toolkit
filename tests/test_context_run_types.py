@@ -6,6 +6,7 @@ import sys
 import typing
 from pathlib import Path
 
+import invoke_toolkit
 from invoke_toolkit.context.context import ToolkitContext
 from invoke_toolkit.context.types import (
     AsyncContextRunProtocol,
@@ -54,6 +55,16 @@ def test_ctx_run_and_run_async_use_the_typed_kwargs():
         assert typing.get_args(annotation) == (RunKwargs,), method.__name__
 
 
+def test_module_level_run_uses_the_typed_kwargs():
+    annotation = inspect.signature(invoke_toolkit.run).parameters["kwargs"].annotation
+    assert typing.get_args(annotation) == (RunKwargs,)
+
+
+def test_run_kwargs_is_public():
+    assert invoke_toolkit.RunKwargs is RunKwargs
+    assert "RunKwargs" in invoke_toolkit.__all__
+
+
 def test_async_protocol_uses_the_typed_kwargs():
     annotation = (
         inspect.signature(AsyncContextRunProtocol.__call__)
@@ -77,7 +88,7 @@ def test_run_async_documents_its_rejected_options():
 
 def test_wrong_option_value_type_is_rejected(tmp_path: Path):
     """The fixture proves the kwargs are checked, not `Any`."""
-    source = Path("tests/typecheck/run_kwargs_negative.py.fixture")
+    source = Path(__file__).parent / "typecheck" / "run_kwargs_negative.py.fixture"
     target = tmp_path / "run_kwargs_negative.py"
     target.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
     result = subprocess.run(
