@@ -89,7 +89,7 @@ intk --print-completion-script fish
 - Enum and Literal values, dynamic Annotated callbacks and typed path markers ([PR #38](https://github.com/D3f0/invoke-toolkit/pull/38), [PR #41](https://github.com/D3f0/invoke-toolkit/pull/41)).
 - Search-root directories and task collections selected through `-r` / `--search-root` ([PR #64](https://github.com/D3f0/invoke-toolkit/pull/64)).
 - Positional arguments where a callback exists; a free-form positional argument does not fall back to irrelevant task names ([PR #53](https://github.com/D3f0/invoke-toolkit/pull/53)).
-- Fish task names, including nested tasks; candidates do not display task descriptions.
+- Fish shows descriptions from task docstrings and flag help when available, including on aliases. Regenerate or reinstall the Fish completion script to see them.
 
 Core flag and built-in completion can work without a `tasks.py`; absence of project tasks is not itself a completion error ([PR #65](https://github.com/D3f0/invoke-toolkit/pull/65)). Path-marker completion stays within the process's current working directory. This suggestion boundary does not sandbox task execution or restrict every explicit path argument; see [typed arguments](../guides/typed-arguments.md).
 
@@ -97,10 +97,11 @@ The generated scripts target CLI executables such as `intk`. They do not automat
 
 ## Faster plain task-name completion
 
-Newly generated Bash, Zsh and Fish scripts cache the list of task names and
-aliases for an empty or partial first word, such as `intk dep`. The first Tab
-still runs the real completer. Flags, values, exact task names and alternate
-collections still use live completion.
+Newly generated Bash and Zsh scripts cache the list of task names and aliases
+for an empty or partial first word, such as `intk dep`. The first Tab still
+runs the real completer. Flags, values, exact task names and alternate
+collections still use live completion. Fish always uses live completion so it
+can show descriptions, which the names-only cache does not contain.
 
 The cache is separate for each working directory and CLI environment. Edits to
 the detected task file, `local_tasks.py` or the project’s `invoke` config

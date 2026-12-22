@@ -24,6 +24,8 @@ leading zeros in the month or day). Older releases retain their original version
 
 ### Fixed
 
+- Show task and flag descriptions in newly generated Fish completions. Fish
+  uses live completion for descriptions; Bash and Zsh still cache plain names.
 - Show each plugin's bracketed collection entry point names in
   `intk -x plugin.list`; the Rich console read `[name]` as style markup and
   silently dropped them from the listing line.
